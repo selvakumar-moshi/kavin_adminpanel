@@ -26,12 +26,27 @@ export interface AllowedBatch {
     batchTo: string;
 }
 
+// One payment (installment) made towards a batch purchase
+export interface BatchPayment {
+    paymentId: string;
+    amount: number;
+    transactionReference: string | null;
+    transactionDate?: string | null;
+    screenshot: string | null;
+    uploadedAt?: string | null;
+    counted?: boolean;
+    rejectedAt?: string | null;
+}
+
 // One purchase of a course: the user's enrollment in one batch of it
 export interface CourseBatchEnrollment {
     enrollmentId: string;
     batchId: string | null;
     batchTitle: string | null;
     amount: number;
+    paidAmount?: number;
+    pendingAmount?: number;
+    payments?: BatchPayment[];
     paymentMethod: string | null;
     transactionReference: string | null;
     paymentScreenshot: string | null;
@@ -93,6 +108,10 @@ export interface SyllabusWisePayment {
     planTitle: string;
     folderId: string | null;
     amount: number;
+    paidAmount?: number;
+    pendingAmount?: number;
+    // The payments (installments) made towards the plan
+    payments?: BatchPayment[];
     paymentMethod: string | null;
     transactionReference: string | null;
     paymentScreenshot?: string | null;

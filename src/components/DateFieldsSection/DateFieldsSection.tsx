@@ -10,6 +10,9 @@ export interface DateField {
   required?: boolean;
   rules?: any[];
   disabled?: boolean;
+  /** Overrides the section's `showTime` / `format` for this field only (e.g. one date-time field among plain dates). */
+  showTime?: boolean;
+  format?: string;
   disablePastDates?: boolean;
   allowPastDates?: boolean;
   /** Disables picking a date after today (e.g. Created At/Updated At filters, which can't be in the future). Takes priority over the other date flags. */
@@ -87,8 +90,8 @@ const DateFieldsSection: React.FC<DateFieldsSectionProps> = ({
                   className="date-fields-section__date-picker"
                   status={hasError ? "error" : undefined}
                   suffixIcon={<CalendarOutlined />}
-                  showTime={showTime}
-                  format={format}
+                  showTime={field.showTime ?? showTime}
+                  format={field.format ?? format}
                   value={getDateValue(field.name)}
                   onChange={(date) => handleDateChange(field.name, date)}
                   disabled={disabled || field.disabled}

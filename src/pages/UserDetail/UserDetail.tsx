@@ -15,8 +15,9 @@ import { useUserDetailManagement, ALLOWED_BATCH_SEPARATOR } from './useUserDetai
 import { usePageBodyClass } from '../../utils/pageBodyClass';
 import { useResetPassword } from '../Users/useResetPassword';
 import ResetPasswordModals from '../Users/ResetPasswordModals';
+import PaymentSlider from './PaymentSlider';
 import type { UserSyllabusMaterial } from './Constants';
-import { EDIT_USER_FIELDS, EDIT_USER_MODE_OPTIONS, EDIT_USER_PAYMENT_REQUIRED_OPTIONS, EDIT_USER_REASON_FIELDS, TRANSFER_MODE, PENDING_ENROLLMENT_STATUS_OPTIONS, DISTRICT_OPTIONS, UserDetailMainTabs, SYLLABUS_PAYMENT_STATUS_OPTIONS, COURSE_DETAILS_TAB_KEY, SYLLABUS_DETAILS_TAB_KEY } from './Constants';
+import { EDIT_USER_FIELDS, EDIT_USER_MODE_OPTIONS, EDIT_USER_PAYMENT_REQUIRED_OPTIONS, EDIT_USER_REASON_FIELDS, TRANSFER_MODE, ENROLLMENT_STATUS_OPTIONS, DISTRICT_OPTIONS, UserDetailMainTabs, SYLLABUS_PAYMENT_STATUS_OPTIONS, COURSE_DETAILS_TAB_KEY, SYLLABUS_DETAILS_TAB_KEY } from './Constants';
 import { formatDate } from '../../utils/dateUtils';
 import { renderTruncatedCellWithTooltip } from '../../utils/tableCellRender';
 import dot_Icon from '../../assets/dot_Icon.svg';
@@ -348,58 +349,57 @@ const UserDetail = () => {
                                         <img src={manage_acc_Icon} alt="" />
                                         <span className="payment-card__title">{course.batchTitle ? `${course.courseName} - ${course.batchTitle}` : course.courseName}</span>
                                         <span className="payment-card__amount">₹{Number(course.amount ?? 0).toLocaleString()}</span>
+                                        {Number(course.pendingAmount ?? 0) > 0 && (
+                                            <span className="payment-card__amount payment-card__amount--pending">Pending ₹{Number(course.pendingAmount).toLocaleString()}</span>
+                                        )}
                                         <div className="user-course__payment-status" onClick={(e) => e.stopPropagation()}>
                                             <span className="user-detail__info-item-label2">Payment Status:</span>
-                                            {course.enrollmentStatus === 'Pending' ? (
-                                                <DropdownField
-                                                    className="user-course__status-dropdown"
-                                                    fields={[
-                                                        {
-                                                            name: 'enrollmentStatus',
-                                                            label: '',
-                                                            placeholder: 'Select status',
-                                                            options: PENDING_ENROLLMENT_STATUS_OPTIONS,
-                                                            loading: updatingEnrollmentId === course.enrollmentId,
-                                                            disabled: updatingEnrollmentId === course.enrollmentId,
-                                                            allowClear: false,
-                                                        },
-                                                    ]}
-                                                    values={{ enrollmentStatus: course.enrollmentStatus }}
-                                                    onChange={(_, value) => handleStatusChange(course.enrollmentId, Array.isArray(value) ? value[0] || '' : value)}
-                                                />
-                                            ) : (
-                                                <span className="user-course__status-with-edit">
-                                                    <StatusBadge status={course.enrollmentStatus} />
-                                                    {course.enrollmentStatus !== 'Dropped' && (
-                                                        <button
-                                                            type="button"
-                                                            className="user-course__status-edit-btn"
-                                                            onClick={() => openDropConfirm(course)}
-                                                            aria-label={`Change status for ${course.courseName}`}
-                                                        >
-                                                            <EditOutlined />
-                                                        </button>
-                                                    )}
-                                                </span>
-                                            )}
+                                            {/* Any status can be changed later, so the dropdown is always shown */}
+                                            <DropdownField
+                                                className="user-course__status-dropdown"
+                                                fields={[
+                                                    {
+                                                        name: 'enrollmentStatus',
+                                                        label: '',
+                                                        placeholder: 'Select status',
+                                                        options: ENROLLMENT_STATUS_OPTIONS,
+                                                        loading: updatingEnrollmentId === course.enrollmentId,
+                                                        disabled: updatingEnrollmentId === course.enrollmentId,
+                                                        allowClear: false,
+                                                    },
+                                                ]}
+                                                values={{ enrollmentStatus: course.enrollmentStatus }}
+                                                onChange={(_, value) => {
+                                                    const next = Array.isArray(value) ? value[0] || '' : value;
+                                                    if (!next || next === course.enrollmentStatus) return;
+                                                    // Dropping still asks for a confirmation first
+                                                    if (next === 'Dropped') openDropConfirm(course);
+                                                    else handleStatusChange(course.enrollmentId, next);
+                                                }}
+                                            />
                                         </div>
                                     </div>
 
                                     {isExpanded && (<>
                                     {/* Payment and batch details */}
                                     <div className="payment-card__body">
-                                        {renderPaymentProof(course.paymentScreenshot)}
-                                        {/* Details, then the materials, beside the screenshot */}
+                                        {/* No payment list: fall back to the enrollment's own (latest) screenshot */}
+                                        {(course.payments || []).length === 0 && renderPaymentProof(course.paymentScreenshot)}
+                                        {/* Details, the payments slider, then the materials */}
                                         <div className="payment-card__main">
                                         <dl className="payment-card__details">
                                             {renderDetail('Batch', course.batchTitle)}
                                             {renderDetail('Payment Method', course.paymentMethod)}
-                                            {renderDetail('Transaction Reference', course.transactionReference, true)}
+                                            {(course.payments || []).length === 0 && renderDetail('Transaction Reference', course.transactionReference, true)}
+                                            {renderDetail('Paid Amount', `₹${Number(course.paidAmount ?? 0).toLocaleString()}`)}
+                                            {Number(course.pendingAmount ?? 0) > 0 && renderDetail('Pending Amount', `₹${Number(course.pendingAmount).toLocaleString()}`)}
                                             {renderDetail('Enrolled At', course.enrolledAt ? formatDate(course.enrolledAt) : null)}
                                             {renderDetail('Verified At', course.verifiedAt ? formatDate(course.verifiedAt) : null)}
                                             {course.transferredFromBatchTitle && renderDetail('Transferred From', `${course.transferredFromBatchTitle}${course.transferredAt ? ` (${formatDate(course.transferredAt)})` : ''}`)}
                                             {course.transferReason && renderDetail('Transfer Reason', course.transferReason)}
                                         </dl>
+
+                                    {(course.payments || []).length > 0 && <PaymentSlider payments={course.payments || []} />}
 
                                     {/* The course's materials */}
                                     <div className="payment-card__materials">
@@ -490,6 +490,9 @@ const UserDetail = () => {
                                             <img className="payment-card__arrow" src={isExpanded ? arrow_drop_down_Icon : arrow_drop_right_Icon} alt={isExpanded ? 'Collapse' : 'Expand'} />
                                             <span className="payment-card__title">{payment.planTitle}</span>
                                             <span className="payment-card__amount">₹{Number(payment.amount).toLocaleString()}</span>
+                                            {Number(payment.pendingAmount ?? 0) > 0 && (
+                                                <span className="payment-card__amount payment-card__amount--pending">Pending ₹{Number(payment.pendingAmount).toLocaleString()}</span>
+                                            )}
                                             <div className="user-course__payment-status" onClick={(e) => e.stopPropagation()}>
                                                 <span className="user-detail__info-item-label2">Payment Status:</span>
                                                 {renderPaymentStatus(payment.paymentStatus, payment)}
@@ -497,15 +500,19 @@ const UserDetail = () => {
                                         </div>
                                         {isExpanded && (
                                         <div className="payment-card__body">
-                                            {renderPaymentProof(payment.paymentScreenshot)}
-                                            {/* Details, then this plan's materials, beside the screenshot */}
+                                            {/* No payment list: fall back to the payment's own (latest) screenshot */}
+                                            {(payment.payments || []).length === 0 && renderPaymentProof(payment.paymentScreenshot)}
+                                            {/* Details, the payments slider, then this plan's materials */}
                                             <div className="payment-card__main">
                                                 <dl className="payment-card__details">
                                                     {renderDetail('Payment Method', payment.paymentMethod)}
-                                                    {renderDetail('Transaction Reference', payment.transactionReference, true)}
+                                                    {(payment.payments || []).length === 0 && renderDetail('Transaction Reference', payment.transactionReference, true)}
+                                                    {renderDetail('Paid Amount', `₹${Number(payment.paidAmount ?? 0).toLocaleString()}`)}
+                                                    {Number(payment.pendingAmount ?? 0) > 0 && renderDetail('Pending Amount', `₹${Number(payment.pendingAmount).toLocaleString()}`)}
                                                     {renderDetail('Verified At', payment.verifiedAt ? formatDate(payment.verifiedAt) : null)}
                                                     {renderDetail('Paid On', payment.createdAt ? formatDate(payment.createdAt) : null)}
                                                 </dl>
+                                                {(payment.payments || []).length > 0 && <PaymentSlider payments={payment.payments || []} />}
                                                 {renderPaymentMaterials(materialsOfPayment(payment.folderId))}
                                             </div>
                                         </div>

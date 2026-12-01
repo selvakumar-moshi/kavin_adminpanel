@@ -814,3 +814,76 @@ body.user-detail-page {
     white-space: nowrap;
   }
 }
+
+// Pending amount pill in a course card header
+.payment-card__amount--pending {
+  background: #fdecec;
+  color: #d32f2f;
+}
+
+// Batch payments: one screenshot with left / right arrows, the shown payment's details beside it
+.payment-slider {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  padding: 12px 0 0;
+  border-top: 1px solid #eee;
+
+  &__viewer {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  &__stage {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  &__arrow {
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
+    border: 1px solid #e6e9f5;
+    border-radius: 50%;
+    background: #fff;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+  }
+
+  &__count {
+    font-family: var(--font-family);
+    font-size: 12px;
+    color: #8e8e8e;
+  }
+
+  // Fixed 200 x 200 frame whatever the screenshot's own size, so the arrows never move
+  .payment-card__proof {
+    flex: 0 0 200px;
+    width: 200px;
+    height: 200px;
+
+    .ant-image,
+    .ant-image-img,
+    .payment-card__proof-img {
+      width: 200px;
+      height: 200px;
+      object-fit: contain;
+    }
+
+    .ant-image {
+      display: block;
+    }
+  }
+
+  .payment-card__details {
+    flex: 1 1 260px;
+  }
+}

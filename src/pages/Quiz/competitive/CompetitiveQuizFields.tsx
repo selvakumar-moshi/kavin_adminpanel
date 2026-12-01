@@ -18,6 +18,8 @@ export interface CompetitiveQuizFieldsProps {
     // Creating a quiz needs both
     courseBatchRequired: boolean;
     courseName?: string;
+    /** Shown (read-only) when editing */
+    batchName?: string;
     courseId: string;
     courseError: string;
     batchError: string;
@@ -40,6 +42,7 @@ const CompetitiveQuizFields = ({
     showCourseBatch,
     courseBatchRequired,
     courseName,
+    batchName,
     courseId,
     courseError,
     batchError,
@@ -93,22 +96,29 @@ const CompetitiveQuizFields = ({
                     />
                 )}
 
-                <DropdownField
-                    fields={[
-                        {
-                            name: 'batchId',
-                            label: 'Batch',
-                            placeholder: 'Select batch',
-                            required: courseBatchRequired,
-                            options: batchOptions,
-                            loading: batchesLoading,
-                            disabled: disabled || !courseId,
-                        },
-                    ]}
-                    values={{ batchId }}
-                    errors={batchError ? { batchId: batchError } : {}}
-                    onChange={(_, value) => onBatchChange(value)}
-                />
+                {/* Course and batch can't be changed once the quiz exists */}
+                {isEditMode ? (
+                    <div className="question-detail-form__readonly-course">
+                        Batch: <span>{batchName || batchOptions.find((option) => option.value === batchId)?.label || '-'}</span>
+                    </div>
+                ) : (
+                    <DropdownField
+                        fields={[
+                            {
+                                name: 'batchId',
+                                label: 'Batch',
+                                placeholder: 'Select batch',
+                                required: courseBatchRequired,
+                                options: batchOptions,
+                                loading: batchesLoading,
+                                disabled: disabled || !courseId,
+                            },
+                        ]}
+                        values={{ batchId }}
+                        errors={batchError ? { batchId: batchError } : {}}
+                        onChange={(_, value) => onBatchChange(value)}
+                    />
+                )}
             </>
         )}
     </>

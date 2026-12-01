@@ -64,6 +64,7 @@ export interface BatchRecord {
     courseName?: string;
     batchFrom: string;
     batchTo: string;
+    expireAt?: string | null;
     whatsAppLink?: string | null;
     telegramLink?: string | null;
     description?: string | null;
@@ -131,6 +132,15 @@ export const BATCH_DATE_FIELDS = [
         label: 'Batch To',
         placeholder: 'Select end date',
         required: true,
+    },
+];
+
+// When the batch expires: a date and a time (optional), on its own row below the batch dates
+export const BATCH_EXPIRE_FIELD = [
+    {
+        name: 'expireAt',
+        label: 'Expire At',
+        placeholder: 'Select date & time',
     },
 ];
 

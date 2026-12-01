@@ -101,6 +101,8 @@
 .date-fields-section--row {
   .date-fields-section__fields-container {
     display: flex;
+    // Explicit, so the narrow-screen column rule above (same element, lower specificity) cannot stack the fields
+    flex-direction: row;
     gap: 16px;
   }
 

@@ -122,11 +122,11 @@ class LearningAPI {
     }
 
     createCourse(courseName: string, courseDescription: string, courseAmount: number) {
-        return Super_Sales.post('/Course', { courseName, courseDescription, courseAmount });
+        return Super_Sales.post('/Course', { courseName, courseDescription, courseAmount, sendPush: true });
     }
 
     updateCourse(id: string, courseName: string, courseDescription: string, courseAmount: number) {
-        return Super_Sales.put(`/Course/${id}`, { courseName, courseDescription, courseAmount });
+        return Super_Sales.put(`/Course/${id}`, { courseName, courseDescription, courseAmount, sendPush: true });
     }
 
     deleteCourse(id: string) {

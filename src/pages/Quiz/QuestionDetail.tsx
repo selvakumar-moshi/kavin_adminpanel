@@ -160,7 +160,8 @@ const QuestionDetail = () => {
                     {isFolderQuiz ? (
                         <PreviousYearQuizFields
                             {...folderSelector}
-                            disabled={isSaving}
+                            // The folder and sub folders can't be changed once the quiz exists
+                            disabled={isSaving || isEditMode}
                             onFolderChange={folderSelector.handleFolderChange}
                             onLevelChange={folderSelector.handleLevelChange}
                         />
@@ -175,6 +176,7 @@ const QuestionDetail = () => {
                             showCourseBatch={!isCourseLess}
                             courseBatchRequired={!isEditMode}
                             courseName={quizDetail?.courseName}
+                            batchName={quizDetail?.batchTitle}
                             courseId={courseId}
                             courseError={courseError}
                             batchError={batchError}

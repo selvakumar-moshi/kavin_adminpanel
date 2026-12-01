@@ -120,6 +120,7 @@ export const useBatchManagement = (courseId: string | undefined) => {
             title: batch.title || '',
             batchFrom: batch.batchFrom || null,
             batchTo: batch.batchTo || null,
+            expireAt: batch.expireAt || null,
             whatsAppLink: batch.whatsAppLink || '',
             telegramLink: batch.telegramLink || '',
             description: batch.description || '',
@@ -231,9 +232,14 @@ export const useBatchManagement = (courseId: string | undefined) => {
         formData.append('courseId', courseId);
         formData.append('batchFrom', batchFrom);
         formData.append('batchTo', batchTo);
+        // When the batch expires (date and time), on create and update; left out when not set
+        const expireAt = dayjsToISOString(batchFormValues.expireAt);
+        if (expireAt) formData.append('expireAt', expireAt);
         formData.append('whatsAppLink', whatsAppLink);
         formData.append('telegramLink', telegramLink);
         formData.append('description', description);
+        // sendPush is always sent as true
+        formData.append('sendPush', 'true');
 
         // Optional PDF: a newly picked file, or (when no new one is picked) the saved one removed
         const file = fileList[0]?.originFileObj;
@@ -261,6 +267,7 @@ export const useBatchManagement = (courseId: string | undefined) => {
             String(batchFormValues.title || '') !== (selectedBatch.title || '') ||
             dayjsToISOString(batchFormValues.batchFrom) !== dayjsToISOString(selectedBatch.batchFrom) ||
             dayjsToISOString(batchFormValues.batchTo) !== dayjsToISOString(selectedBatch.batchTo) ||
+            dayjsToISOString(batchFormValues.expireAt) !== dayjsToISOString(selectedBatch.expireAt) ||
             String(batchFormValues.whatsAppLink || '') !== (selectedBatch.whatsAppLink || '') ||
             String(batchFormValues.telegramLink || '') !== (selectedBatch.telegramLink || '') ||
             String(batchFormValues.description || '') !== (selectedBatch.description || '') ||
@@ -274,6 +281,7 @@ export const useBatchManagement = (courseId: string | undefined) => {
             Boolean(String(batchFormValues.whatsAppLink || '').trim()) ||
             Boolean(String(batchFormValues.telegramLink || '').trim()) ||
             Boolean(String(batchFormValues.description || '').trim()) ||
+            Boolean(batchFormValues.expireAt) ||
             fileList.length > 0
         );
 
