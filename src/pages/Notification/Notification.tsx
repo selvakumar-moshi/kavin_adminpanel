@@ -110,7 +110,8 @@ const Notification = ({ pageTitle = 'Notifications' }: NotificationProps) => {
             key: 'actions',
             render: (_: unknown, record: NotificationRecord) => (
                 <ActionIcons
-                    actions={['send-push', 'cancel-push', 'edit', 'delete']}
+                    // An Agency Notification has no push, so it only gets edit / delete
+                    actions={record.notificationType === AGENCY_NOTIFICATION_TYPE ? ['edit', 'delete'] : ['send-push', 'cancel-push', 'edit', 'delete']}
                     onActionClick={(action) => {
                         if (action.toLowerCase() === 'edit') {
                             openEditModal(record);

@@ -11,6 +11,7 @@
 // course filter); only the width differs, as "Agency Notification" is longer than "All Course"
 .notification-type-filter {
   .dropdown-field__select {
+    width: 190px;
     max-width: 240px;
   }
 }
