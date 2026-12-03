@@ -492,11 +492,11 @@ export const getQuizRankList = createAsyncThunk<any, { quizId: string; batchId?:
   }
 );
 
-export const getNotifications = createAsyncThunk<any, { searchTerm?: string; globalFilter?: Record<string, string>; pageNumber?: number; pageSize?: number }>(
+export const getNotifications = createAsyncThunk<any, { searchTerm?: string; globalFilter?: Record<string, string>; pageNumber?: number; pageSize?: number; notificationType?: string }>(
     "notificationManagement/getNotifications",
-    async ({ searchTerm, globalFilter, pageNumber, pageSize }, { rejectWithValue }) => {
+    async ({ searchTerm, globalFilter, pageNumber, pageSize, notificationType }, { rejectWithValue }) => {
       try {
-        const res = await learningAPI.getNotifications(searchTerm, globalFilter, pageNumber, pageSize);
+        const res = await learningAPI.getNotifications(searchTerm, globalFilter, pageNumber, pageSize, notificationType);
         return res?.data?.data;
       } catch (error: any) {
         const errorMessage = error.response?.data?.message || error.message || "Failed to fetch Notifications";

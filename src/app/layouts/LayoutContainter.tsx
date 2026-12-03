@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Layout, theme } from "antd";
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
+import { clearTabsExcept } from "../../utils/tabStorage";
 import HeaderContainer from "../../components/Header/HeaderContainer";
 import { ConfigProvider, theme as antdTheme } from "antd";
 import Sidebar from "../../components/Sidebar/Sidebar";
@@ -19,6 +20,12 @@ const LayoutContainer: React.FC = () => {
   } = theme.useToken();
 
   const [collapsed] = useState(true);
+  const { pathname } = useLocation();
+
+  // Moving to another route drops the open tabs remembered for the previous one
+  useEffect(() => {
+    clearTabsExcept(pathname);
+  }, [pathname]);
   const [themeMode, setThemeMode] = useState<"light" | "dark">("light");
 
   useEffect(() => {

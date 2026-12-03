@@ -16,6 +16,7 @@ import { usePageBodyClass } from '../../utils/pageBodyClass';
 import { useResetPassword } from '../Users/useResetPassword';
 import ResetPasswordModals from '../Users/ResetPasswordModals';
 import PaymentSlider from './PaymentSlider';
+import { usePersistedTab } from '../../utils/tabStorage';
 import type { UserSyllabusMaterial } from './Constants';
 import { EDIT_USER_FIELDS, EDIT_USER_MODE_OPTIONS, EDIT_USER_PAYMENT_REQUIRED_OPTIONS, EDIT_USER_REASON_FIELDS, TRANSFER_MODE, ENROLLMENT_STATUS_OPTIONS, DISTRICT_OPTIONS, UserDetailMainTabs, SYLLABUS_PAYMENT_STATUS_OPTIONS, COURSE_DETAILS_TAB_KEY, SYLLABUS_DETAILS_TAB_KEY } from './Constants';
 import { formatDate } from '../../utils/dateUtils';
@@ -127,7 +128,7 @@ const UserDetail = () => {
 
     const resetPassword = useResetPassword(showError);
 
-    const [activeMainTab, setActiveMainTab] = useState(COURSE_DETAILS_TAB_KEY);
+    const [activeMainTab, setActiveMainTab] = usePersistedTab('mainTab', COURSE_DETAILS_TAB_KEY, UserDetailMainTabs.map((tab) => tab.key));
     // The course / payment cards that are open (all start collapsed); enrollment and payment ids don't clash
     const [expandedCardIds, setExpandedCardIds] = useState<Set<string>>(new Set());
     const toggleCard = (id: string) => {

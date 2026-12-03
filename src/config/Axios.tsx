@@ -1,4 +1,5 @@
 import axios from "axios";
+import { clearAllTabs } from "../utils/tabStorage";
 
 let apiURL = "https://api.rskavinonlinecoachingcentre.com/api";
 // let apiURL = "https://localhost:7261/api";
@@ -26,6 +27,7 @@ Super_Sales.interceptors.response.use(
     if (error.response?.status === 401) {
       sessionStorage.removeItem("token");
       sessionStorage.removeItem("user");
+      clearAllTabs();
       window.location.href = '/login';
     }
     return Promise.reject(error);

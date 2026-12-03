@@ -17,7 +17,7 @@ import PageTitle from '../../components/PageTitle';
 import NoDataFound from '../../components/NoDataFound/NoDataFound';
 import { useNotificationManagement } from './useNotification';
 import { RichTextEditor } from '../../components/RichTextEditor';
-import { getNotificationTableColumns, NOTIFICATION_TYPE_FIELD, NOTIFICATION_INPUT_FIELDS, NOTIFICATION_DESCRIPTION_FIELD, NOTIFICATION_LINK_FIELDS, NOTIFICATION_DATE_FIELD, NOTIFICATION_COURSE_TYPE_FIELD, NOTIFICATION_COURSE_FIELD, NOTIFICATION_BATCH_FIELD, NOTIFICATION_USER_FIELD, NOTIFICATION_PUSH_DATE_FIELD, NOTIFICATION_PUSH_SCHEDULED_FIELD, SEND_PUSH_LABEL, FLASH_NOTIFICATION_TYPE, JOB_NOTIFICATION_TYPE, type NotificationRecord } from './Constant';
+import { getNotificationTableColumns, NOTIFICATION_TYPE_FIELD, NOTIFICATION_INPUT_FIELDS, NOTIFICATION_DESCRIPTION_FIELD, NOTIFICATION_LINK_FIELDS, NOTIFICATION_DATE_FIELD, NOTIFICATION_COURSE_TYPE_FIELD, NOTIFICATION_COURSE_FIELD, NOTIFICATION_BATCH_FIELD, NOTIFICATION_USER_FIELD, NOTIFICATION_PUSH_DATE_FIELD, NOTIFICATION_PUSH_SCHEDULED_FIELD, SEND_PUSH_LABEL, FLASH_NOTIFICATION_TYPE, JOB_NOTIFICATION_TYPE, AGENCY_NOTIFICATION_TYPE, NOTIFICATION_TYPE_FILTER_FIELD, type NotificationRecord } from './Constant';
 import add_Icon from '../../assets/add_Icon.svg';
 import filter_Icon from '../../assets/filter_Icon.svg';
 
@@ -27,6 +27,8 @@ interface NotificationProps {
 
 const Notification = ({ pageTitle = 'Notifications' }: NotificationProps) => {
     const {
+        typeFilter,
+        handleTypeFilterChange,
         notificationsArray,
         loading,
         currentPage,
@@ -84,8 +86,10 @@ const Notification = ({ pageTitle = 'Notifications' }: NotificationProps) => {
     } = useNotificationManagement();
 
     // Flash Notification: no start / end date. Job Notification: no course type, course, batch or users.
-    const showDates = formValues.notificationType !== FLASH_NOTIFICATION_TYPE;
-    const showTargeting = formValues.notificationType !== JOB_NOTIFICATION_TYPE;
+    // Agency Notification: only the type, title, description, link and file.
+    const isAgency = formValues.notificationType === AGENCY_NOTIFICATION_TYPE;
+    const showDates = formValues.notificationType !== FLASH_NOTIFICATION_TYPE && !isAgency;
+    const showTargeting = formValues.notificationType !== JOB_NOTIFICATION_TYPE && !isAgency;
     // A Flash Notification has no file
     const showFile = formValues.notificationType !== FLASH_NOTIFICATION_TYPE;
 
@@ -149,6 +153,15 @@ const Notification = ({ pageTitle = 'Notifications' }: NotificationProps) => {
 
             <div className="report_main">
                 <div className="dl_filter_main2" style={{ marginLeft: 'auto' }}>
+                    {/* Filters the list by type; All shows every type */}
+                    <div className="notification-type-filter">
+                        <DropdownField
+                            className="material-course-filter"
+                            fields={NOTIFICATION_TYPE_FILTER_FIELD}
+                            values={{ notificationTypeFilter: typeFilter }}
+                            onChange={(_, value) => handleTypeFilterChange(Array.isArray(value) ? value[0] || '' : value)}
+                        />
+                    </div>
                     <InputFields
                         fields={searchField.map(field => ({ ...field }))}
                         onChange={handleSearchChange}
@@ -204,14 +217,16 @@ const Notification = ({ pageTitle = 'Notifications' }: NotificationProps) => {
                             />
                         </div>
                         {/* As tall as the dropdown, with the dropdown's bottom margin, so the box lines up with it */}
-                        <div style={{ height: 40, marginBottom: 12, display: 'flex', alignItems: 'center', flexShrink: 0 }}>
-                            <Checkbox
-                                label={SEND_PUSH_LABEL}
-                                checked={Boolean(formValues.sendPush)}
-                                onChange={(checked) => handleInputChange('sendPush', checked)}
-                                disabled={loading}
-                            />
-                        </div>
+                        {!isAgency && (
+                            <div style={{ height: 40, marginBottom: 12, display: 'flex', alignItems: 'center', flexShrink: 0 }}>
+                                <Checkbox
+                                    label={SEND_PUSH_LABEL}
+                                    checked={Boolean(formValues.sendPush)}
+                                    onChange={(checked) => handleInputChange('sendPush', checked)}
+                                    disabled={loading}
+                                />
+                            </div>
+                        )}
                     </div>
                     <InputFields
                         fields={NOTIFICATION_INPUT_FIELDS}
@@ -284,25 +299,29 @@ const Notification = ({ pageTitle = 'Notifications' }: NotificationProps) => {
                             />
                         </>
                     )}
-                    <DateFieldsSection
-                        className="date-fields-section--row"
-                        fields={NOTIFICATION_PUSH_DATE_FIELD}
-                        showTime
-                        format="YYYY-MM-DD HH:mm"
-                        values={formValues}
-                        errors={formErrors}
-                        onChange={handleInputChange}
-                        disabled={loading}
-                    />
-                    <DateFieldsSection
-                        fields={NOTIFICATION_PUSH_SCHEDULED_FIELD}
-                        showTime
-                        format="YYYY-MM-DD HH:mm"
-                        values={formValues}
-                        errors={formErrors}
-                        onChange={handleInputChange}
-                        disabled={loading}
-                    />
+                    {!isAgency && (
+                        <>
+                            <DateFieldsSection
+                                className="date-fields-section--row"
+                                fields={NOTIFICATION_PUSH_DATE_FIELD}
+                                showTime
+                                format="YYYY-MM-DD HH:mm"
+                                values={formValues}
+                                errors={formErrors}
+                                onChange={handleInputChange}
+                                disabled={loading}
+                            />
+                            <DateFieldsSection
+                                fields={NOTIFICATION_PUSH_SCHEDULED_FIELD}
+                                showTime
+                                format="YYYY-MM-DD HH:mm"
+                                values={formValues}
+                                errors={formErrors}
+                                onChange={handleInputChange}
+                                disabled={loading}
+                            />
+                        </>
+                    )}
                     {/* Optional file; when editing, the saved one is shown until it is removed */}
                     {showFile && (selectedNotification?.attachmentName && fileList.length === 0 && !replacingFile ? (
                         <FileUploadDisplay

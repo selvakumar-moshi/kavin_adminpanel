@@ -1,6 +1,7 @@
 import { createSlice } from "@reduxjs/toolkit";
 import { getSSLogin, getRegister, deleteUser, updateUser, getUsers, getUserById, updateEnrollmentStatus, getCourses, getCourseById, createCourse, updateCourse, deleteCourse, getBatches, createBatch, updateBatch, deleteBatch, getStudyMaterials, createStudyMaterial, updateStudyMaterial, deleteStudyMaterial, getQuestionPapers, createQuestionPaper, updateQuestionPaper, deleteQuestionPaper, getVideoMaterials, createVideoMaterial, updateVideoMaterial, deleteVideoMaterial, getDashboardCounts, getQuizzes, getQuizById, createQuiz, updateQuiz, deleteQuiz, publishQuiz, copyQuiz, getQuizRankList, getNotifications, createNotification, updateNotification, deleteNotification} from "./LearningAction";
 import { initialState } from "./ILearning";
+import { clearAllTabs } from "../utils/tabStorage";
 
 const LearningSlice = createSlice({
     name: "learning",
@@ -18,6 +19,7 @@ const LearningSlice = createSlice({
         logout: (state) => {
             sessionStorage.removeItem("token");
             sessionStorage.removeItem("user");
+            clearAllTabs();
             state.isAuthenticated = false;
             state.SSLoginData = null;
             state.apiStatus.SSLoginData = { loading: false, success: false, error: null };

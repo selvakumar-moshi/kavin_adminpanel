@@ -6,7 +6,7 @@ import type { RootState } from '../../services/Store';
 import { getNotifications, createNotification, updateNotification, deleteNotification } from '../../services/LearningAction';
 import type { NotificationRecord } from './Constant';
 import dayjs from 'dayjs';
-import { getNotificationTableColumns, dayjsToISOString, NOTIFICATION_SEARCH_INPUT_FIELDS, FLASH_NOTIFICATION_TYPE, JOB_NOTIFICATION_TYPE } from './Constant';
+import { getNotificationTableColumns, dayjsToISOString, NOTIFICATION_SEARCH_INPUT_FIELDS, FLASH_NOTIFICATION_TYPE, JOB_NOTIFICATION_TYPE, AGENCY_NOTIFICATION_TYPE, NOTIFICATION_TYPE_FILTER_ALL } from './Constant';
 import { NOTIFICATION_FILTER_FIELDS } from '../../utils/filterUtils';
 import { useClientSideTableSortSearch } from '../../components/Table/useColumnSortSearch';
 import { NOTIFICATION_VALIDATION_RULES } from '../../utils/validationUtils';
@@ -32,6 +32,9 @@ export const useNotificationManagement = () => {
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
     const [searchValue, setSearchValue] = useState('');
+    // The type filter beside the search box; All is sent as an empty notificationType
+    const [typeFilter, setTypeFilter] = useState(NOTIFICATION_TYPE_FILTER_ALL);
+    const notificationTypeParam = typeFilter === NOTIFICATION_TYPE_FILTER_ALL ? '' : typeFilter;
     const [isFilterDropdownOpen, setIsFilterDropdownOpen] = useState(false);
     const [appliedFilters, setAppliedFilters] = useState<Record<string, string>>({});
     const activeFilterCount = Object.values(appliedFilters).filter(value => value && value.trim() !== '').length;
@@ -70,7 +73,7 @@ export const useNotificationManagement = () => {
     // Search/filter changes always start back at page 1
     useEffect(() => {
         setCurrentPage(1);
-    }, [searchValue, appliedFilters]);
+    }, [searchValue, appliedFilters, typeFilter]);
 
     useEffect(() => {
         dispatch(getNotifications({
@@ -78,8 +81,9 @@ export const useNotificationManagement = () => {
             globalFilter: appliedFilters,
             pageNumber: currentPage,
             pageSize,
+            notificationType: notificationTypeParam,
         }) as any);
-    }, [dispatch, currentPage, pageSize, searchValue, appliedFilters]);
+    }, [dispatch, currentPage, pageSize, searchValue, appliedFilters, notificationTypeParam]);
 
     const handlePaginationChange = (page: number, newPageSize: number) => {
         setCurrentPage(page);
@@ -91,6 +95,10 @@ export const useNotificationManagement = () => {
 
     const handleSearchChange = (_name: string, value: string) => {
         setSearchValue(value);
+    };
+
+    const handleTypeFilterChange = (value: string) => {
+        setTypeFilter(value || NOTIFICATION_TYPE_FILTER_ALL);
     };
 
     const toggleFilterDropdown = () => {
@@ -133,6 +141,7 @@ export const useNotificationManagement = () => {
                 globalFilter: appliedFilters,
                 pageNumber: currentPage,
                 pageSize,
+                notificationType: notificationTypeParam,
             }) as any);
         }
 
@@ -140,7 +149,7 @@ export const useNotificationManagement = () => {
             showError(notificationStatus.error);
             setOperationType(null);
         }
-    }, [notificationStatus, operationType, showSuccess, showError, dispatch, currentPage, pageSize, searchValue, appliedFilters]);
+    }, [notificationStatus, operationType, showSuccess, showError, dispatch, currentPage, pageSize, searchValue, appliedFilters, notificationTypeParam]);
 
     // Users are listed by name, 1000 at a time (the Users API is paged); each keeps its id for the request
     const loadUsers = async () => {
@@ -301,10 +310,11 @@ export const useNotificationManagement = () => {
         });
 
         // Both dates are optional; when both are given the end can't be before the start
-        if (formValues.notificationType !== FLASH_NOTIFICATION_TYPE && formValues.startDate && formValues.endDate && dayjs(formValues.endDate).isBefore(dayjs(formValues.startDate))) {
+        const isAgencyType = formValues.notificationType === AGENCY_NOTIFICATION_TYPE;
+        if (!isAgencyType && formValues.notificationType !== FLASH_NOTIFICATION_TYPE && formValues.startDate && formValues.endDate && dayjs(formValues.endDate).isBefore(dayjs(formValues.startDate))) {
             newErrors.endDate = 'End Date must not be before Start Date';
         }
-        if (formValues.pushStartDate && formValues.pushEndDate && dayjs(formValues.pushEndDate).isBefore(dayjs(formValues.pushStartDate))) {
+        if (!isAgencyType && formValues.pushStartDate && formValues.pushEndDate && dayjs(formValues.pushEndDate).isBefore(dayjs(formValues.pushStartDate))) {
             newErrors.pushEndDate = 'Push End Date must not be before Push Start Date';
         }
 
@@ -320,10 +330,12 @@ export const useNotificationManagement = () => {
         // Fields hidden for the chosen type are not sent (a Flash Notification has no dates; a Job Notification has no targeting)
         const isFlash = formValues.notificationType === FLASH_NOTIFICATION_TYPE;
         const isJob = formValues.notificationType === JOB_NOTIFICATION_TYPE;
+        // An Agency Notification is only a title, description, link and file
+        const isAgency = formValues.notificationType === AGENCY_NOTIFICATION_TYPE;
         // The dates are just days
         const toPayloadDate = (value: unknown) => (value ? dayjsToISOString(dayjs(value as string).startOf('day')) : '');
-        const startDate = isFlash ? '' : toPayloadDate(formValues.startDate);
-        const endDate = isFlash ? '' : toPayloadDate(formValues.endDate);
+        const startDate = isFlash || isAgency ? '' : toPayloadDate(formValues.startDate);
+        const endDate = isFlash || isAgency ? '' : toPayloadDate(formValues.endDate);
 
         const formData = new FormData();
         formData.append('title', formValues.title || '');
@@ -334,7 +346,7 @@ export const useNotificationManagement = () => {
         if (endDate) formData.append('endDate', endDate);
         formData.append('notificationType', formValues.notificationType || '');
         // Targeting is optional: only what was chosen is sent
-        if (!isJob) {
+        if (!isJob && !isAgency) {
             if (formValues.courseType) formData.append('courseType', formValues.courseType);
             if (formValues.courseId) formData.append('courseId', formValues.courseId);
             if (formValues.batchId) formData.append('batchId', formValues.batchId);
@@ -343,13 +355,15 @@ export const useNotificationManagement = () => {
             if (userIds.length === 1) formData.append('userId', userIds[0]);
             else userIds.forEach((userId) => formData.append('userIds', userId));
         }
-        if (typeof formValues.sendPush === 'boolean') formData.append('sendPush', String(formValues.sendPush));
+        if (!isAgency && typeof formValues.sendPush === 'boolean') formData.append('sendPush', String(formValues.sendPush));
         const pushScheduledAt = dayjsToISOString(formValues.pushScheduledAt);
         const pushStartDate = dayjsToISOString(formValues.pushStartDate);
         const pushEndDate = dayjsToISOString(formValues.pushEndDate);
-        if (pushStartDate) formData.append('pushStartDate', pushStartDate);
-        if (pushEndDate) formData.append('pushEndDate', pushEndDate);
-        if (pushScheduledAt) formData.append('pushScheduledAt', pushScheduledAt);
+        if (!isAgency) {
+            if (pushStartDate) formData.append('pushStartDate', pushStartDate);
+            if (pushEndDate) formData.append('pushEndDate', pushEndDate);
+            if (pushScheduledAt) formData.append('pushScheduledAt', pushScheduledAt);
+        }
 
         // A Flash Notification has no file
         const file = isFlash ? undefined : fileList[0]?.originFileObj;
@@ -385,6 +399,7 @@ export const useNotificationManagement = () => {
                 globalFilter: appliedFilters,
                 pageNumber: currentPage,
                 pageSize,
+                notificationType: notificationTypeParam,
             }) as any);
         } catch (error: any) {
             showError(error?.response?.data?.message || error?.message || (type === 'send' ? 'Failed to send push' : 'Failed to cancel push'));
@@ -437,6 +452,8 @@ export const useNotificationManagement = () => {
         );
 
     return {
+        typeFilter,
+        handleTypeFilterChange,
         notificationsArray: displayNotifications,
         loading: notificationStatus?.loading || false,
         currentPage,

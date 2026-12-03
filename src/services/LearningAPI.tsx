@@ -131,7 +131,7 @@ class LearningAPI {
     }
 
     updateEnrollmentStatus(enrollmentId: string, status: string, paymentMethod: string, transactionReference: string) {
-        return Super_Sales.put(`/Enrollment/${enrollmentId}/status`, { status, paymentMethod, transactionReference });
+        return Super_Sales.put(`/Enrollment/${enrollmentId}/status`, { status, paymentMethod, transactionReference, sendPush: true });
     }
 
     getSyllabusWisePaymentsDownload() {
@@ -139,7 +139,7 @@ class LearningAPI {
     }
 
     updateSyllabusWisePaymentStatus(paymentId: string, paymentStatus: string) {
-        return Super_Sales.put(`/SyllabusWise/payments/${paymentId}/status`, { paymentStatus });
+        return Super_Sales.put(`/SyllabusWise/payments/${paymentId}/status`, { paymentStatus, sendPush: true });
     }
 
     // `courseType` ("All" / "Paid" / "Free") is only sent when given; other callers still get every course
@@ -392,9 +392,11 @@ class LearningAPI {
         return Super_Sales.get(`/Quiz/${quizId}/rank-list/download`, { responseType: 'blob' });
     }
 
-    getNotifications(searchTerm?: string, globalFilter?: Record<string, string>, pageNumber?: number, pageSize?: number) {
+    getNotifications(searchTerm?: string, globalFilter?: Record<string, string>, pageNumber?: number, pageSize?: number, notificationType?: string) {
         return Super_Sales.post('/Notification/search', {
             searchTerm: searchTerm || '',
+            // '' lists every type
+            notificationType: notificationType || '',
             globalFilter: globalFilter || {},
             pageNumber: pageNumber || 1,
             pageSize: pageSize || 10,

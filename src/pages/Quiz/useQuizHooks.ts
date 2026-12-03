@@ -6,7 +6,8 @@ import type { RootState } from '../../services/Store';
 import { getQuizzes, deleteQuiz, publishQuiz, copyQuiz, getBatches, getCourses } from '../../services/LearningAction';
 import type { QuizRecord } from './Constant';
 import type { BatchRecord, CourseRecord } from '../Course/Constant';
-import { getQuizTableColumns, isCourseLessQuizType, dayjsToISOString, QUIZ_SEARCH_INPUT_FIELDS, QUIZ_TO_VIEW_PAID, DEFAULT_FREE_KIND, getQuizScope, getTabForQuiz, usesFolderSelector } from './Constant';
+import { getQuizTableColumns, isCourseLessQuizType, dayjsToISOString, QUIZ_SEARCH_INPUT_FIELDS, QUIZ_TO_VIEW_PAID, DEFAULT_FREE_KIND, getQuizScope, getTabForQuiz, usesFolderSelector, Quiz_TAB_ITEMS } from './Constant';
+import { usePersistedTab } from '../../utils/tabStorage';
 import { QUIZ_FILTER_FIELDS } from '../../utils/filterUtils';
 import { useClientSideTableSortSearch } from '../../components/Table/useColumnSortSearch';
 
@@ -38,8 +39,10 @@ export const useQuizManagement = () => {
     // on the tab (and kind) it belongs to.
     const returnedState = location.state as { quizType?: string; quizToView?: string } | null;
     const [initialScope] = useState(() => getTabForQuiz(returnedState?.quizType, returnedState?.quizToView));
-    const [activeTab, setActiveTab] = useState(initialScope.tab);
-    const [freeKind, setFreeKind] = useState(initialScope.freeKind || DEFAULT_FREE_KIND);
+    // Remembered per route too; a tab passed in by the Add / Edit Quiz page wins over the stored one
+    const hasReturnedScope = Boolean(returnedState?.quizType);
+    const [activeTab, setActiveTab] = usePersistedTab('tab', initialScope.tab, Quiz_TAB_ITEMS.map((item) => item.key), hasReturnedScope);
+    const [freeKind, setFreeKind] = usePersistedTab('freeKind', initialScope.freeKind || DEFAULT_FREE_KIND, undefined, hasReturnedScope);
     // What the search API is asked for (`quizType` + `quizToView`) and which columns the table shows
     const { quizType: listQuizType, quizToView: listQuizToView } = getQuizScope(activeTab, freeKind);
     const [isFilterDropdownOpen, setIsFilterDropdownOpen] = useState(false);

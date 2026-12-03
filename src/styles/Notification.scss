@@ -6,3 +6,11 @@
         top: 170px
     }
 }
+
+// The type filter beside the notification search box: the pill look comes from .material-course-filter (the Materials
+// course filter); only the width differs, as "Agency Notification" is longer than "All Course"
+.notification-type-filter {
+  .dropdown-field__select {
+    max-width: 240px;
+  }
+}

@@ -1,5 +1,5 @@
-import { useState } from 'react';
 import { Badge } from 'antd';
+import { usePersistedTab } from '../../utils/tabStorage';
 import MaterialTypeTabs from './MaterialTypeTabs';
 import LiveClasses from '../../components/LiveClasses/LiveClasses';
 import PageTitle from '../../components/PageTitle';
@@ -15,7 +15,8 @@ import filter_Icon from '../../assets/filter_Icon.svg';
 import { MATERIAL_TAB_ITEMS, SYLLABUS_MATERIAL_TAB_KEY, QUESTION_PAPER_TAB_KEY, LIVE_CLASSES_TAB_KEY } from './Constants';
 
 const Material = () => {
-    const [activeTab, setActiveTab] = useState('study');
+    // Remembered per route, so a create / update or a refresh keeps the open tab
+    const [activeTab, setActiveTab] = usePersistedTab('tab', 'study', MATERIAL_TAB_ITEMS.map((item) => item.key));
 
     const {
         searchField,

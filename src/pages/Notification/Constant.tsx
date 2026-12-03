@@ -42,10 +42,26 @@ export const NOTIFICATION_SEARCH_INPUT_FIELDS = [
 // A Flash Notification goes out at once (no start / end date); a Job Notification is not aimed at a course, batch or users
 export const FLASH_NOTIFICATION_TYPE = 'Flash Notification';
 export const JOB_NOTIFICATION_TYPE = 'Job Notification';
+// An Agency Notification has only a title, description, link and file
+export const AGENCY_NOTIFICATION_TYPE = 'Agency Notification';
 
 export const NOTIFICATION_TYPE_OPTIONS = [
     { value: FLASH_NOTIFICATION_TYPE, label: 'Flash Notification' },
     { value: JOB_NOTIFICATION_TYPE, label: 'Job Notification' },
+    { value: AGENCY_NOTIFICATION_TYPE, label: 'Agency Notification' },
+];
+
+// The type filter beside the search box; All lists every type (sent as an empty notificationType)
+export const NOTIFICATION_TYPE_FILTER_ALL = 'All';
+
+export const NOTIFICATION_TYPE_FILTER_FIELD = [
+    {
+        name: 'notificationTypeFilter',
+        label: '',
+        placeholder: 'Notification Type',
+        allowClear: false,
+        options: [{ value: NOTIFICATION_TYPE_FILTER_ALL, label: 'All' }, ...NOTIFICATION_TYPE_OPTIONS],
+    },
 ];
 
 export const NOTIFICATION_TYPE_FIELD = [
