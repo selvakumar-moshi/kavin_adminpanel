@@ -200,6 +200,8 @@ export const EDIT_USER_FIELDS = [
         placeholder: 'Enter Phone Number',
         required: true,
         type: 'text' as const,
+        maxLength: 10,
+        digitsOnly: true,
     },
 ];
 

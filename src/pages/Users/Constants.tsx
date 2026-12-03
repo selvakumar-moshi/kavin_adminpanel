@@ -118,7 +118,7 @@ export const CREATE_USER_PERSONAL_FIELDS = [
     { name: 'firstName', label: 'First Name', placeholder: 'Enter First name', required: true, type: 'text' as const, singleLine: true, autoComplete: 'off' },
     { name: 'lastName', label: 'Last Name', placeholder: 'Enter Last name', required: true, type: 'text' as const, singleLine: true, autoComplete: 'off' },
     { name: 'email', label: 'Email', placeholder: 'Enter Email', required: true, type: 'email' as const, autoComplete: 'off' },
-    { name: 'phoneNumber', label: 'Phone Number', placeholder: 'Enter Phone Number', required: true, type: 'text' as const, singleLine: true, autoComplete: 'off' },
+    { name: 'phoneNumber', label: 'Phone Number', placeholder: 'Enter Phone Number', required: true, type: 'text' as const, singleLine: true, maxLength: 10, digitsOnly: true, autoComplete: 'off' },
 ];
 
 export const CREATE_USER_DISTRICT_FIELD = {

@@ -38,6 +38,7 @@ import './styles/StatusBadge.scss';
 import './styles/Dashboard.scss';
 import './styles/NoDataFound.scss';
 import './styles/Notification.scss';
+import './styles/AppSettings.scss';
 import './styles/Checkbox.scss';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

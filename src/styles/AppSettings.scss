@@ -1,0 +1,61 @@
+.app-settings {
+  .report_main {
+    margin-bottom: 12px;
+  }
+
+  &__body {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+    gap: 16px;
+    align-items: start;
+    max-height: calc(100vh - 170px);
+    overflow-y: auto;
+    padding-bottom: 12px;
+    scrollbar-width: thin;
+    scrollbar-color: #c1c1c1 transparent;
+
+    &::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+  }
+
+  &__column {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+  }
+
+  &__card {
+    padding: 16px 20px 6px;
+    border: 1px solid #eee;
+    border-radius: 10px;
+    background: #fff;
+
+  }
+
+  &__card-header {
+    margin-bottom: 12px;
+  }
+
+  &__card-icon {
+    margin-right: 8px;
+    color: var(--btn-primary-bg, #eb6c2a);
+  }
+
+  &__card-title {
+    margin: 0;
+    font-family: var(--font-family);
+    font-size: 16px;
+    font-weight: 600;
+    color: #000;
+  }
+
+  &__card-description {
+    margin: 2px 0 0;
+    font-family: var(--font-family);
+    font-size: 13px;
+    color: #8e8e8e;
+  }
+}

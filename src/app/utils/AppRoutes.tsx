@@ -10,6 +10,7 @@ import CourseDetail from '../../pages/Course/CourseDetail';
 import Quiz from '../../pages/Quiz/Quiz';
 import QuestionDetail from '../../pages/Quiz/QuestionDetail';
 import NotificationPage from '../../pages/Notification/NotificationPage';
+import AppSettings from '../../pages/AppSettings/AppSettings';
 import DataStructure from '../../pages/DataStructure/DataStructure';
 
 const ProtectedLayout = () => {
@@ -75,6 +76,10 @@ const router = createBrowserRouter([
       {
         path: "/notification",
         element: <NotificationPage />,
+      },
+      {
+        path: "/settings",
+        element: <AppSettings />,
       },
     ],
   },

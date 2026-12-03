@@ -22,6 +22,24 @@ export interface LiveClassPayload {
     batchId?: string;
 }
 
+// The app-wide settings: the links / contacts the mobile app shows and the info messages of its screens
+export interface AppSettingsPayload {
+    youtubeLink: string;
+    learningHubLink: string;
+    whatsappChannelLink: string;
+    instagramLink: string;
+    facebookLink: string;
+    telegramLink: string;
+    supportEmail: string;
+    whatsappNumber: string;
+    infoMessages: {
+        login: string;
+        payment: string;
+        batch: string;
+        quiz: string;
+    };
+}
+
 const MULTIPART = { headers: { 'Content-Type': 'multipart/form-data' } };
 
 // Optional image of a folder / sub folder: a new `file`, or `removeImage` to take the saved one away
@@ -73,6 +91,18 @@ class LearningAPI {
 
     getUsersDownload() {
         return Super_Sales.get('/User/download', { responseType: 'blob' });
+    }
+
+    getAppSettings() {
+        return Super_Sales.get('/AppSettings');
+    }
+
+    createAppSettings(payload: AppSettingsPayload) {
+        return Super_Sales.post('/AppSettings', payload);
+    }
+
+    updateAppSettings(payload: AppSettingsPayload) {
+        return Super_Sales.put('/AppSettings', payload);
     }
 
     getNotificationRecipients(batchId: string) {

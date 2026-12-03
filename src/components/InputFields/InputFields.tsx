@@ -11,6 +11,8 @@ export interface InputField {
   search?: boolean;
   prefix?: React.ReactNode;
   maxLength?: number;
+  /** Only digits can be typed or pasted (still a text field, so no spinner and no leading-zero loss); `maxLength` caps the count. */
+  digitsOnly?: boolean;
   onBlur?: () => void;
   disabled?: boolean;
   status?: "error" | "success" | "warning" | "info" | "default";
@@ -48,6 +50,13 @@ interface CommonInputProps {
 // Plain text fields wrap; search boxes, prefixed inputs and email / number / password stay single-line
 const isWrappingTextField = (field: InputField) =>
   (field.type === undefined || field.type === 'text') && !field.search && !field.prefix && !field.singleLine;
+
+// What a field keeps of the typed / pasted text
+const sanitizeValue = (field: InputField, value: string) => {
+  if (!field.digitsOnly) return value;
+  const digits = value.replace(/\D/g, '');
+  return field.maxLength ? digits.slice(0, field.maxLength) : digits;
+};
 
 const renderFieldControl = (
   field: InputField,
@@ -118,7 +127,7 @@ const InputFields: React.FC<InputFieldsProps> = ({
               className: combinedClassName,
               prefix: field.prefix,
               value: values[field.name] || '',
-              onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onChange?.(field.name, e.target.value),
+              onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onChange?.(field.name, sanitizeValue(field, e.target.value)),
               disabled: isGloballyDisabled,
               readOnly: isFieldLocked && !isGloballyDisabled,
               autoComplete: field.autoComplete ?? (field.search ? 'off' : undefined),
@@ -138,7 +147,7 @@ const InputFields: React.FC<InputFieldsProps> = ({
                       </label>
                     </div>
                     <div className="ant-form-item-control">
-                      {renderFieldControl(field, isTextareaField, isPasswordField, commonInputProps, (value) => onChange?.(field.name, value))}
+                      {renderFieldControl(field, isTextareaField, isPasswordField, commonInputProps, (value) => onChange?.(field.name, sanitizeValue(field, value)))}
                       {field.hint && !errors[field.name] && (
                         <div className="ant-form-item-extra form-fields-section__hint">{field.hint}</div>
                       )}

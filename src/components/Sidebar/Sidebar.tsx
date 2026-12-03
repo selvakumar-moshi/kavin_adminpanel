@@ -7,6 +7,7 @@ import GroupsIcon from "../../assets/Groups.svg";
 import report_Icon from "../../assets/report_Icon.svg";
 import industry_Icon from "../../assets/industry_Icon.svg";
 import schoolIcon from "../../assets/school_Icon.svg";
+import settingsIcon from "../../assets/settings_Icon.svg";
 import { Tooltip } from "antd";
 
 export interface MenuItem {
@@ -72,6 +73,12 @@ const MENU_ITEMS: MenuItem[] = [
     label: "Notification",
     icon: industry_Icon,
     route: "/notification",
+  },
+  {
+    id: "settings",
+    label: "Settings",
+    icon: settingsIcon,
+    route: "/settings",
   },
 ];
 
