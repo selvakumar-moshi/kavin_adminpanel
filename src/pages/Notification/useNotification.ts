@@ -12,6 +12,7 @@ import { useClientSideTableSortSearch } from '../../components/Table/useColumnSo
 import { NOTIFICATION_VALIDATION_RULES } from '../../utils/validationUtils';
 import { useCourseBatchOptions } from '../../utils/useCourseBatchOptions';
 import superSalesAPI from '../../services/LearningAPI';
+import { useFolderSelector } from '../Quiz/previousYear/useFolderSelectorHooks';
 
 export const useNotificationManagement = () => {
     const dispatch = useDispatch();
@@ -38,6 +39,17 @@ export const useNotificationManagement = () => {
     const [isFilterDropdownOpen, setIsFilterDropdownOpen] = useState(false);
     const [appliedFilters, setAppliedFilters] = useState<Record<string, string>>({});
     const activeFilterCount = Object.values(appliedFilters).filter(value => value && value.trim() !== '').length;
+
+    // An Agency Notification belongs to a folder: Folder -> Sub Folder -> nested sub folders, the same selector the Syllabus
+    // Material form uses. It only loads while the form is open for that type, and starts from the saved values when editing.
+    const isAgencyType = formValues.notificationType === AGENCY_NOTIFICATION_TYPE;
+    const { getFolderFields, ...folderSelector } = useFolderSelector({
+        enabled: isModalVisible && isAgencyType,
+        initial: isModalVisible && selectedNotification
+            ? { folderId: selectedNotification.folderId, subFolderId: selectedNotification.subFolderId }
+            : undefined,
+    });
+    const deepestFolderLevel = folderSelector.levels[folderSelector.levels.length - 1];
 
     // Course / batch dropdowns, and the users the notification can be sent to (loaded the first time the form opens)
     const { courses, batches, batchesLoading, loadBatches } = useCourseBatchOptions(showError);
@@ -192,6 +204,7 @@ export const useNotificationManagement = () => {
     };
 
     const openCreateModal = () => {
+        folderSelector.handleFolderChange('');
         loadBatches('');
         setBatchRecipients([]);
         loadUsers();
@@ -310,7 +323,6 @@ export const useNotificationManagement = () => {
         });
 
         // Both dates are optional; when both are given the end can't be before the start
-        const isAgencyType = formValues.notificationType === AGENCY_NOTIFICATION_TYPE;
         if (!isAgencyType && formValues.notificationType !== FLASH_NOTIFICATION_TYPE && formValues.startDate && formValues.endDate && dayjs(formValues.endDate).isBefore(dayjs(formValues.startDate))) {
             newErrors.endDate = 'End Date must not be before Start Date';
         }
@@ -323,7 +335,10 @@ export const useNotificationManagement = () => {
     };
 
     const handleSubmit = () => {
-        if (!validateForm()) {
+        const formIsValid = validateForm();
+        // An Agency Notification needs its folder (and a sub folder wherever there is one to pick)
+        const folderFields = isAgencyType ? getFolderFields() : {};
+        if (!formIsValid || !folderFields) {
             return;
         }
 
@@ -354,6 +369,9 @@ export const useNotificationManagement = () => {
             const userIds = (formValues.userIds as string[] | undefined) || [];
             if (userIds.length === 1) formData.append('userId', userIds[0]);
             else userIds.forEach((userId) => formData.append('userIds', userId));
+        }
+        if (isAgency) {
+            Object.entries(folderFields).forEach(([name, value]) => formData.append(name, value));
         }
         if (!isAgency && typeof formValues.sendPush === 'boolean') formData.append('sendPush', String(formValues.sendPush));
         const pushScheduledAt = dayjsToISOString(formValues.pushScheduledAt);
@@ -431,7 +449,11 @@ export const useNotificationManagement = () => {
             [...(formValues.userIds || [])].sort().join(',') !== [...(selectedNotification.userIds ?? (selectedNotification.userId ? [selectedNotification.userId] : []))].sort().join(',') ||
             dayjsToISOString(formValues.pushScheduledAt) !== dayjsToISOString(selectedNotification.pushScheduledAt) ||
             dayjsToISOString(formValues.pushStartDate) !== dayjsToISOString(selectedNotification.pushStartDate) ||
-            dayjsToISOString(formValues.pushEndDate) !== dayjsToISOString(selectedNotification.pushEndDate)
+            dayjsToISOString(formValues.pushEndDate) !== dayjsToISOString(selectedNotification.pushEndDate) ||
+            (isAgencyType && (
+                folderSelector.folderId !== (selectedNotification.folderId || '') ||
+                (Boolean(deepestFolderLevel) && deepestFolderLevel.value !== (selectedNotification.subFolderId || ''))
+            ))
         )
         : (
             Boolean(formValues.notificationType) ||
@@ -448,10 +470,12 @@ export const useNotificationManagement = () => {
             (formValues.userIds || []).length > 0 ||
             Boolean(formValues.pushScheduledAt) ||
             Boolean(formValues.pushStartDate) ||
-            Boolean(formValues.pushEndDate)
+            Boolean(formValues.pushEndDate) ||
+            (isAgencyType && Boolean(folderSelector.folderId))
         );
 
     return {
+        folderSelector,
         typeFilter,
         handleTypeFilterChange,
         notificationsArray: displayNotifications,

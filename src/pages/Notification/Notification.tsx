@@ -9,6 +9,7 @@ import DropdownField from '../../components/DropdownField/DropdownField';
 import DateFieldsSection from '../../components/DateFieldsSection/DateFieldsSection';
 import FileUploadSection from '../../components/FileUploadSection/FileUploadSection';
 import FileUploadDisplay from '../../components/FileUploadDisplay/FileUploadDisplay';
+import PreviousYearQuizFields from '../Quiz/previousYear/PreviousYearQuizFields';
 import Checkbox from '../../components/Checkbox/Checkbox';
 import FilterModal from '../../components/FilterModal/FilterModal';
 import Loader from '../../components/Loader/Loader';
@@ -27,6 +28,7 @@ interface NotificationProps {
 
 const Notification = ({ pageTitle = 'Notifications' }: NotificationProps) => {
     const {
+        folderSelector,
         typeFilter,
         handleTypeFilterChange,
         notificationsArray,
@@ -322,6 +324,15 @@ const Notification = ({ pageTitle = 'Notifications' }: NotificationProps) => {
                                 disabled={loading}
                             />
                         </>
+                    )}
+                    {/* An Agency Notification belongs to a folder (and sub folder) */}
+                    {isAgency && (
+                        <PreviousYearQuizFields
+                            {...folderSelector}
+                            disabled={loading}
+                            onFolderChange={folderSelector.handleFolderChange}
+                            onLevelChange={folderSelector.handleLevelChange}
+                        />
                     )}
                     {/* Optional file; when editing, the saved one is shown until it is removed */}
                     {showFile && (selectedNotification?.attachmentName && fileList.length === 0 && !replacingFile ? (

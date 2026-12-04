@@ -18,6 +18,9 @@ export interface NotificationRecord {
     courseType?: string | null;
     courseId?: string | null;
     batchId?: string | null;
+    // An Agency Notification belongs to a folder (and the deepest sub folder picked)
+    folderId?: string | null;
+    subFolderId?: string | null;
     sendPush?: boolean | null;
     // The users the notification is for
     userIds?: string[] | null;
