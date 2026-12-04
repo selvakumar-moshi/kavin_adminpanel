@@ -276,6 +276,7 @@ const FolderStructure = () => {
                             label="Image"
                             acceptedFormats="JPG, PNG"
                             allowPasteImage
+                            showImagePreview
                             allowedExtensions={['.jpg', '.jpeg', '.png']}
                             fileList={imageFileList}
                             onFileChange={setImageFileList}

@@ -344,6 +344,8 @@ const Notification = ({ pageTitle = 'Notifications' }: NotificationProps) => {
                     ) : (
                         <FileUploadSection
                             label="File"
+                            allowPasteImage
+                            showImagePreview
                             fileList={fileList}
                             onFileChange={handleFileChange}
                         />

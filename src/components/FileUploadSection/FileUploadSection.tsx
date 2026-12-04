@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Upload, message } from "antd";
+import { CloseCircleFilled } from "@ant-design/icons";
 import type { UploadFile } from "antd";
 import type { RcFile } from "antd/es/upload";
 import upload_Icon from "../../assets/upload_Icon.svg";
@@ -20,7 +21,27 @@ export interface FileUploadSectionProps {
   allowedExtensions?: string[];
   /** Lets an image copied to the clipboard be pasted (Ctrl + V) into this uploader */
   allowPasteImage?: boolean;
+  /** Shows a picked or pasted image as a thumbnail (with a remove button) instead of just its file name */
+  showImagePreview?: boolean;
 }
+
+// Thumbnail of a chosen image file; the object URL lives only while the file is shown
+const ImageFilePreview = ({ file, onRemove }: { file: File; onRemove: () => void }) => {
+  const [url, setUrl] = useState("");
+  useEffect(() => {
+    const objectUrl = URL.createObjectURL(file);
+    setUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [file]);
+  return (
+    <div className="folder-image-preview__box">
+      {url && <img className="folder-image-preview__img" src={url} alt={file.name} />}
+      <button type="button" className="folder-image-preview__remove" onClick={onRemove} aria-label="Remove image">
+        <CloseCircleFilled />
+      </button>
+    </div>
+  );
+};
 
 const FileUploadSection: React.FC<FileUploadSectionProps> = ({
   label = "Label",
@@ -33,6 +54,7 @@ const FileUploadSection: React.FC<FileUploadSectionProps> = ({
   required,
   allowedExtensions,
   allowPasteImage,
+  showImagePreview,
 }) => {
   const [internalFileList, setInternalFileList] = useState<UploadFile[]>([]);
   const [validationError, setValidationError] = useState<string>("");
@@ -138,7 +160,13 @@ const FileUploadSection: React.FC<FileUploadSectionProps> = ({
         
         {fileList.length > 0 ? (
           <div className="file-upload-section__display-container">
-            {fileList.map((file) => (
+            {fileList.map((file) => showImagePreview && file.originFileObj && file.originFileObj.type.startsWith("image/") ? (
+              <ImageFilePreview
+                key={file.uid || file.name}
+                file={file.originFileObj}
+                onRemove={() => handleDeleteFile(file.name)}
+              />
+            ) : (
               <FileUploadDisplay
                 key={file.uid || file.name}
                 label=""
