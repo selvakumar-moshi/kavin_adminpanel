@@ -76,6 +76,12 @@ export const useSyllabusMaterialManagement = (searchTerm = '') => {
         loadRecords();
     }, [loadRecords]);
 
+    // After a bulk delete: a page left empty steps back one (which reloads), otherwise this page is reloaded
+    const reloadAfterBulkDelete = async (deletedCount: number) => {
+        if (deletedCount >= records.length && currentPage > 1) setCurrentPage(currentPage - 1);
+        else await loadRecords();
+    };
+
     const handlePaginationChange = (page: number, newPageSize: number) => {
         setCurrentPage(page);
         if (newPageSize !== pageSize) {
@@ -250,7 +256,10 @@ export const useSyllabusMaterialManagement = (searchTerm = '') => {
         handleFileChange,
         handleSubmit,
         handleDeleteConfirm,
+        reloadAfterBulkDelete,
         toastMessages,
+        showSuccess,
+        showError,
         hideToast,
     };
 };

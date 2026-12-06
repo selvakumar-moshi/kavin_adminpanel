@@ -15,6 +15,7 @@ import { useQuestionPaperManagement } from './useQuestionPaperHooks';
 import { STUDY_MATERIAL_TEXT_FIELDS, MATERIAL_DESCRIPTION_FIELD, MATERIAL_TO_VIEW_OPTIONS, getStudyMaterialTableColumns, type QuestionPaperProps, type QuestionPaperRecord } from './Constants';
 import add_Icon from '../../assets/add_Icon.svg';
 import NoDataFound from '../../components/NoDataFound/NoDataFound';
+import { BulkDeleteBar, useBulkDelete } from '../../components/BulkDelete';
 
 const QuestionPaper: React.FC<QuestionPaperProps> = ({ searchTerm = '', appliedFilters = {}, courseId = '' }) => {
     const {
@@ -52,9 +53,21 @@ const QuestionPaper: React.FC<QuestionPaperProps> = ({ searchTerm = '', appliedF
         handleFileChange,
         handleSubmit,
         handleDeleteConfirm,
+        reloadQuestionPapers,
         toastMessages,
+        showSuccess,
+        showError,
         hideToast,
     } = useQuestionPaperManagement(searchTerm, appliedFilters, courseId);
+
+    const bulkDelete = useBulkDelete({
+        resource: 'QuestionPaper',
+        visibleIds: questionPapersArray.map((paper) => paper.id),
+        onDeleted: () => reloadQuestionPapers(),
+        showSuccess,
+        showError,
+        noun: ['question paper', 'question papers'],
+    });
 
     const [replacingFile, setReplacingFile] = useState(false);
 
@@ -109,9 +122,12 @@ const QuestionPaper: React.FC<QuestionPaperProps> = ({ searchTerm = '', appliedF
             <ToastMessages messages={toastMessages} onMessageClose={hideToast} />
 
             <div className="report_main">
-                <Button icon={<img src={add_Icon} alt="add-icon" />} variant="primary" className="page-title__button" onClick={openCreateModal}>
-                    Add Question Paper
-                </Button>
+                <div className="bulk-header-actions">
+                    <BulkDeleteBar {...bulkDelete.barProps} />
+                    <Button icon={<img src={add_Icon} alt="add-icon" />} variant="primary" className="page-title__button" onClick={openCreateModal}>
+                        Add Question Paper
+                    </Button>
+                </div>
             </div>
 
             {showLoader ? (
@@ -122,6 +138,7 @@ const QuestionPaper: React.FC<QuestionPaperProps> = ({ searchTerm = '', appliedF
             <TableWithPagination
                 columns={columns}
                 dataSource={questionPapersArray.map(material => ({ ...material, key: material.id }))}
+                rowSelection={bulkDelete.rowSelection}
                 loading={loading}
                 currentPage={currentPage}
                 pageSize={pageSize}

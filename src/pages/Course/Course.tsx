@@ -14,6 +14,7 @@ import { richTextToPlain } from '../../utils/richText';
 import add_Icon from '../../assets/add_Icon.svg';
 import PageTitle from '../../components/PageTitle';
 import NoDataFound from '../../components/NoDataFound/NoDataFound';
+import { BulkDeleteBar, SelectCheckbox, useBulkDelete } from '../../components/BulkDelete';
 
 interface CourseProps {
     /** The Course / Syllabus Wise tab switcher */
@@ -43,9 +44,22 @@ const Course = ({ tabs }: CourseProps) => {
         handleEditSubmit,
         handleDeleteConfirm,
         handleCardClick,
+        reloadCourses,
         toastMessages,
+        showSuccess,
+        showError,
         hideToast,
     } = useCourseManagement();
+
+    const bulkDelete = useBulkDelete({
+        resource: 'Course',
+        visibleIds: coursesArray.map((course: CourseRecord) => course.id),
+        onDeleted: () => reloadCourses(),
+        showSuccess,
+        showError,
+        noun: ['course', 'courses'],
+    });
+    const allSelected = coursesArray.length > 0 && bulkDelete.count === coursesArray.length;
 
     return (
         <div className="course-container">
@@ -68,12 +82,26 @@ const Course = ({ tabs }: CourseProps) => {
                         values={{ courseType }}
                         onChange={(_, value) => handleCourseTypeChange(value)}
                     />
+                    <BulkDeleteBar {...bulkDelete.barProps} />
                     <Button icon={<img src={add_Icon} alt="add-icon" />} variant="primary" className="page-title__button"  onClick={openCreateModal}>
                         Add Course
                     </Button>
                 </div>
             </div>
             {tabs && <div className="report_main" style={{ marginBottom: 12 }}>{tabs}</div>}
+
+            {/* Select all the cards shown (the card grid has no table header for it) */}
+            {coursesArray.length > 0 && (
+                <label className="course-select-all">
+                    <SelectCheckbox
+                        checked={allSelected}
+                        indeterminate={bulkDelete.count > 0}
+                        onChange={(checked) => bulkDelete.setSelection(checked ? coursesArray.map((course: CourseRecord) => course.id) : [])}
+                        label="Select all courses"
+                    />
+                    <span>Select all</span>
+                </label>
+            )}
 
             {loading && coursesArray.length === 0 ? (
                 <Loader size="large" spinning={true} fullScreen={false} />
@@ -82,10 +110,11 @@ const Course = ({ tabs }: CourseProps) => {
             ) : (
                 <div className="course-grid">
                     {coursesArray.map((course: CourseRecord) => {
+                        const isSelected = bulkDelete.isSelected(course.id);
                         return (
                             <div
                                 key={course.id}
-                                className="course-card"
+                                className={`course-card${isSelected ? ' course-card--selected' : ''}`}
                                 onClick={() => handleCardClick(course.id)}
                                 onKeyDown={(event) => {
                                     if (event.key === 'Enter' || event.key === ' ') {
@@ -97,6 +126,12 @@ const Course = ({ tabs }: CourseProps) => {
                                 tabIndex={0}
                                 data-testid={`course-card-${course.id}`}
                             >
+                                {/* Selects the card for bulk delete without opening the course */}
+                                <SelectCheckbox
+                                    checked={isSelected}
+                                    onChange={(checked) => bulkDelete.toggle(course.id, checked)}
+                                    label={`Select ${course.courseName}`}
+                                />
                                 <div className="course-card__title" title={course.courseName}>{course.courseName}</div>
                                 <EmptyValue className="course-card__description" value={richTextToPlain(course.courseDescription || '')} fallback="No description" />
 

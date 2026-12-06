@@ -364,6 +364,29 @@ class LearningAPI {
         return Super_Sales.delete(`/SubFolder/${id}`);
     }
 
+    // Modules (the cards of the app home). Create / update are multipart form data: moduleName, description, route,
+    // position, itemType (course, batch, quiz, studyMaterial, videoMaterial, questionPaper, liveClass, syllabusMaterial;
+    // left out on update keeps the saved one, "" clears it) and optionally `moduleImage` (the file)
+    getModules() {
+        return Super_Sales.get('/Module');
+    }
+
+    getModuleById(id: string) {
+        return Super_Sales.get(`/Module/${id}`);
+    }
+
+    createModule(formData: FormData) {
+        return Super_Sales.post('/Module', formData, MULTIPART);
+    }
+
+    updateModule(id: string, formData: FormData) {
+        return Super_Sales.put(`/Module/${id}`, formData, MULTIPART);
+    }
+
+    deleteModule(id: string) {
+        return Super_Sales.delete(`/Module/${id}`);
+    }
+
     importQuiz(file: File) {
         const formData = new FormData();
         formData.append('file', file);
@@ -503,7 +526,28 @@ class LearningAPI {
     deleteNotification(id: string) {
         return Super_Sales.delete(`/Notification/${id}`);
     }
+
+    // Deletes several records at once: POST /{resource}/bulk-delete with { ids: [...] }
+    bulkDelete(resource: BulkDeleteResource, ids: string[]) {
+        return Super_Sales.post(`/${resource}/bulk-delete`, { ids });
+    }
 }
+
+// The resources that have a bulk-delete endpoint
+export type BulkDeleteResource =
+    | 'Batch'
+    | 'Course'
+    | 'Notification'
+    | 'Module'
+    | 'Quiz'
+    | 'StudyMaterial'
+    | 'VideoMaterial'
+    | 'QuestionPaper'
+    | 'LiveClasses'
+    | 'SyllabusMaterial'
+    | 'SyllabusWise'
+    | 'Folder'
+    | 'SubFolder';
 
 export interface QuizQuestionInput {
     questionText: string;

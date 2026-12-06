@@ -15,6 +15,7 @@ import PreviousYearQuizFields from '../Quiz/previousYear/PreviousYearQuizFields'
 import { useSyllabusMaterialManagement } from './useSyllabusMaterialHooks';
 import { SYLLABUS_MATERIAL_TEXT_FIELDS, MATERIAL_DESCRIPTION_FIELD, getSyllabusMaterialTableColumns, type SyllabusMaterialProps, type SyllabusMaterialRecord } from './Constants';
 import add_Icon from '../../assets/add_Icon.svg';
+import { BulkDeleteBar, useBulkDelete } from '../../components/BulkDelete';
 
 const SyllabusMaterial: React.FC<SyllabusMaterialProps> = ({ searchTerm = '' }) => {
     const {
@@ -49,9 +50,21 @@ const SyllabusMaterial: React.FC<SyllabusMaterialProps> = ({ searchTerm = '' }) 
         handleFileChange,
         handleSubmit,
         handleDeleteConfirm,
+        reloadAfterBulkDelete,
         toastMessages,
+        showSuccess,
+        showError,
         hideToast,
     } = useSyllabusMaterialManagement(searchTerm);
+
+    const bulkDelete = useBulkDelete({
+        resource: 'SyllabusMaterial',
+        visibleIds: materials.map((material) => material.id),
+        onDeleted: (ids) => reloadAfterBulkDelete(ids.length),
+        showSuccess,
+        showError,
+        noun: ['syllabus material', 'syllabus materials'],
+    });
 
     // Editing shows the saved PDF until its delete icon is clicked
     const [replacingFile, setReplacingFile] = useState(false);
@@ -104,9 +117,12 @@ const SyllabusMaterial: React.FC<SyllabusMaterialProps> = ({ searchTerm = '' }) 
             <ToastMessages messages={toastMessages} onMessageClose={hideToast} />
 
             <div className="report_main">
-                <Button icon={<img src={add_Icon} alt="add-icon" />} variant="primary" className="page-title__button" onClick={openCreateModal}>
-                    Add Syllabus Material
-                </Button>
+                <div className="bulk-header-actions">
+                    <BulkDeleteBar {...bulkDelete.barProps} />
+                    <Button icon={<img src={add_Icon} alt="add-icon" />} variant="primary" className="page-title__button" onClick={openCreateModal}>
+                        Add Syllabus Material
+                    </Button>
+                </div>
             </div>
 
             {showLoader ? (
@@ -117,6 +133,7 @@ const SyllabusMaterial: React.FC<SyllabusMaterialProps> = ({ searchTerm = '' }) 
             <TableWithPagination
                 columns={columns}
                 dataSource={materials.map((material) => ({ ...material, key: material.id }))}
+                rowSelection={bulkDelete.rowSelection}
                 loading={loading}
                 currentPage={currentPage}
                 pageSize={pageSize}

@@ -16,6 +16,7 @@ import { BATCH_TITLE_FIELD, BATCH_DESCRIPTION_FIELD, BATCH_DATE_FIELDS, BATCH_EX
 import { formatDate } from '../../utils/dateUtils';
 import add_Icon from '../../assets/add_Icon.svg';
 import NoDataFound from '../../components/NoDataFound/NoDataFound';
+import { BulkDeleteBar, useBulkDelete } from '../../components/BulkDelete';
 
 export interface BatchDetailsProps {
     courseId: string;
@@ -57,9 +58,21 @@ const BatchDetails: React.FC<BatchDetailsProps> = ({ courseId }) => {
         closeSearchColumn,
         getColumnSearchValue,
         handleColumnSearch,
+        reloadBatches,
         toastMessages,
+        showSuccess,
+        showError,
         hideToast,
     } = useBatchManagement(courseId);
+
+    const bulkDelete = useBulkDelete({
+        resource: 'Batch',
+        visibleIds: batchesArray.map((batch) => batch.id),
+        onDeleted: () => reloadBatches(),
+        showSuccess,
+        showError,
+        noun: ['batch', 'batches'],
+    });
 
     const baseColumns = getBatchTableColumns();
 
@@ -118,6 +131,7 @@ const BatchDetails: React.FC<BatchDetailsProps> = ({ courseId }) => {
                         onChange={handleSearchChange}
                         values={{ search: searchValue }}
                     />
+                    <BulkDeleteBar {...bulkDelete.barProps} />
                     <Button icon={<img src={add_Icon} alt="add-icon" />} variant="primary" className="page-title__button" onClick={openCreateBatchModal}>
                         Add Batch
                     </Button>
@@ -128,6 +142,7 @@ const BatchDetails: React.FC<BatchDetailsProps> = ({ courseId }) => {
                 <TableWithPagination
                     columns={batchColumns}
                     dataSource={batchesArray.map(batch => ({ ...batch, key: batch.id }))}
+                    rowSelection={bulkDelete.rowSelection}
                     loading={batchLoading}
                     currentPage={currentPage}
                     pageSize={pageSize}

@@ -9,6 +9,7 @@ import { useFolderStructureManagement } from './useFolderStructureHooks';
 import { CloseCircleFilled } from '@ant-design/icons';
 import { FOLDER_NAME_FIELD, MAX_FOLDER_DEPTH, canHaveChildren, getNodeAt, type FolderNode, type FolderRecord, type SubFolderRecord } from './Constant';
 import { toTitleCase } from '../../utils/textUtils';
+import { BulkDeleteBar, SelectCheckbox, useBulkDelete } from '../BulkDelete';
 
 // "Folders" tab: pick a folder on the left; on the right manage its sub folders, each expandable to show its nested sub
 // folders, which open in turn (up to MAX_FOLDER_DEPTH levels)
@@ -46,9 +47,42 @@ const FolderStructure = () => {
         openDeleteModal,
         closeDeleteModal,
         handleDeleteConfirm,
+        reloadFolders,
+        reloadSubFolders,
         toastMessages,
+        showSuccess,
+        showError,
         hideToast,
     } = useFolderStructureManagement();
+
+    // Folders and the selected folder's sub folders are selected (and bulk deleted) separately
+    const folderBulk = useBulkDelete({
+        resource: 'Folder',
+        visibleIds: folders.map((folder) => folder.id),
+        onDeleted: () => reloadFolders(),
+        showSuccess,
+        showError,
+        noun: ['folder', 'folders'],
+    });
+    const subFolderBulk = useBulkDelete({
+        resource: 'SubFolder',
+        visibleIds: subFolders.map((subFolder) => subFolder.id),
+        onDeleted: () => reloadSubFolders(),
+        showSuccess,
+        showError,
+        noun: ['sub folder', 'sub folders'],
+    });
+
+    // "Select all" box for a panel head
+    const renderSelectAll = (bulk: typeof folderBulk, ids: string[], label: string) => (
+        <SelectCheckbox
+            checked={ids.length > 0 && bulk.count === ids.length}
+            indeterminate={bulk.count > 0}
+            onChange={(checked) => bulk.setSelection(checked ? ids : [])}
+            disabled={ids.length === 0}
+            label={label}
+        />
+    );
 
     // Small edit / delete icons shown on every row
     const renderRowActions = (label: string, onEdit: () => void, onDelete: () => void) => (
@@ -101,6 +135,11 @@ const FolderStructure = () => {
                     if (event.key === 'Enter') setSelectedFolderId(folder.id);
                 }}
             >
+                <SelectCheckbox
+                    checked={folderBulk.isSelected(folder.id)}
+                    onChange={(checked) => folderBulk.toggle(folder.id, checked)}
+                    label={`Select ${folder.name}`}
+                />
                 {renderRowIcon(folder.imageUrl, folder.name, isActive)}
                 <span className="folder-structure__item-name">{folder.name}</span>
                 {renderRowActions(folder.name, () => openEditModal('folder', folder), () => openDeleteModal('folder', folder))}
@@ -169,6 +208,11 @@ const FolderStructure = () => {
                     }}
                 >
                     <span className="folder-structure__chevron">{isExpanded ? <DownOutlined /> : <RightOutlined />}</span>
+                    <SelectCheckbox
+                        checked={subFolderBulk.isSelected(subFolder.id)}
+                        onChange={(checked) => subFolderBulk.toggle(subFolder.id, checked)}
+                        label={`Select ${subFolder.name}`}
+                    />
                     {renderRowIcon(subFolder.imageUrl, subFolder.name, isExpanded)}
                     <span className="folder-structure__item-name">{subFolder.name}</span>
                     {subFolder.subFolders.length > 0 && <span className="folder-structure__count">{subFolder.subFolders.length}</span>}
@@ -188,10 +232,16 @@ const FolderStructure = () => {
                 {/* Folders */}
                 <section className="folder-structure__panel folder-structure__panel--folders">
                     <div className="folder-structure__head">
-                        <span className="folder-structure__title">Folders</span>
+                        <span className="folder-structure__select-all">
+                            {renderSelectAll(folderBulk, folders.map((folder) => folder.id), 'Select all folders')}
+                            <span className="folder-structure__title">Folders</span>
+                        </span>
                         <button type="button" className="school-book__add" onClick={() => openAddModal('folder')}>
                             <PlusOutlined /> Add Folder
                         </button>
+                    </div>
+                    <div className="folder-structure__bulk">
+                        <BulkDeleteBar {...folderBulk.barProps} />
                     </div>
 
                     <Spin spinning={foldersLoading}>
@@ -206,13 +256,19 @@ const FolderStructure = () => {
                 {/* Sub folders of the selected folder */}
                 <section className="folder-structure__panel folder-structure__panel--subs">
                     <div className="folder-structure__head">
-                        <span className="folder-structure__title">
-                            {selectedFolder ? <>Sub Folders in "{toTitleCase(selectedFolder.name)}"</> : 'Sub Folders'}
+                        <span className="folder-structure__select-all">
+                            {selectedFolder && renderSelectAll(subFolderBulk, subFolders.map((subFolder) => subFolder.id), 'Select all sub folders')}
+                            <span className="folder-structure__title">
+                                {selectedFolder ? <>Sub Folders in "{toTitleCase(selectedFolder.name)}"</> : 'Sub Folders'}
+                            </span>
                         </span>
                         {selectedFolder && (
-                            <button type="button" className="school-book__add" onClick={() => openAddModal('subfolder')}>
-                                <PlusOutlined /> Add Sub Folder
-                            </button>
+                            <span className="bulk-header-actions">
+                                <BulkDeleteBar {...subFolderBulk.barProps} />
+                                <button type="button" className="school-book__add" onClick={() => openAddModal('subfolder')}>
+                                    <PlusOutlined /> Add Sub Folder
+                                </button>
+                            </span>
                         )}
                     </div>
 

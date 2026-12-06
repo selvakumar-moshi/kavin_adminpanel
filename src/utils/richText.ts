@@ -1,7 +1,7 @@
 import { latexToUnicode } from './latexToUnicode';
 import { EQUATION_CLASS, MATHML_ATTRIBUTES, MATHML_ELEMENTS, MATHML_NAMESPACE, MAX_LATEX_LENGTH, SAFE_MATHML_VALUE } from './richTextEquation';
 
-// Allow-list sanitizer for the rich text (bold / italic / underline / link / line breaks / tables only)
+// Allow-list sanitizer for the rich text (bold / italic / underline / link / line breaks / alignment / tables only)
 const ALLOWED_TAGS: Record<string, string> = {
     B: 'b',
     STRONG: 'b',
@@ -74,6 +74,53 @@ const readSpan = (element: HTMLElement, attribute: 'colspan' | 'rowspan'): strin
     return span > 1 && span <= 50 ? String(span) : '';
 };
 
+// --- The few styles that are kept: alignment, and the sizes set by dragging a table's borders ------------------------------
+const TEXT_ALIGNMENTS: Record<string, string> = { left: 'left', start: 'left', center: 'center', right: 'right', end: 'right', justify: 'justify' };
+
+// Alignment from the style (Chrome, Edge) or the old align attribute (Firefox, pasted HTML)
+const readTextAlign = (element: HTMLElement): string =>
+    TEXT_ALIGNMENTS[(element.style.textAlign || element.getAttribute('align') || '').trim().toLowerCase()] ?? '';
+
+// A percentage between 1 and 100 (table width relative to the text box, column width relative to the table)
+const readPercent = (value: string): string => {
+    const match = /^(\d{1,3}(?:\.\d+)?)%$/.exec(value.trim());
+    if (!match) return '';
+    const percent = Number.parseFloat(match[1]);
+    return percent >= 1 && percent <= 100 ? `${Math.round(percent * 100) / 100}%` : '';
+};
+
+// A row height in pixels, within reason
+const readRowHeight = (value: string): string => {
+    const match = /^(\d{1,4}(?:\.\d+)?)px$/.exec(value.trim());
+    if (!match) return '';
+    const height = Math.round(Number.parseFloat(match[1]));
+    return height >= 10 && height <= 2000 ? `${height}px` : '';
+};
+
+// Only the allowed properties are rebuilt, never copied, so nothing else from a pasted style comes along
+const copyAllowedStyles = (element: HTMLElement, clean: HTMLElement, tag: string) => {
+    if (tag === 'div' || tag === 'td' || tag === 'th') {
+        const align = readTextAlign(element);
+        if (align) clean.style.textAlign = align;
+    }
+    if (tag === 'td' || tag === 'th') {
+        const width = readPercent(element.style.width);
+        if (width) clean.style.width = width;
+    }
+    if (tag === 'table') {
+        const width = readPercent(element.style.width);
+        if (width) {
+            clean.style.width = width;
+            // Column widths are only followed exactly in a fixed layout
+            clean.style.tableLayout = 'fixed';
+        }
+    }
+    if (tag === 'tr') {
+        const height = readRowHeight(element.style.height);
+        if (height) clean.style.height = height;
+    }
+};
+
 const sanitizeNode = (source: Node, target: Node, doc: Document) => {
     const sourceElement = source.nodeType === Node.ELEMENT_NODE ? (source as Element) : null;
     // Pasted tables (e.g. from Word) carry the source's indentation as text between their tags and line breaks inside cells
@@ -121,6 +168,7 @@ const sanitizeNode = (source: Node, target: Node, doc: Document) => {
                 if (span) clean.setAttribute(attribute, span);
             });
         }
+        copyAllowedStyles(element, clean, tag);
         if (tag !== 'br') sanitizeNode(element, clean, doc);
         target.appendChild(clean);
     });

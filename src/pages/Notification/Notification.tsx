@@ -17,8 +17,9 @@ import ToastMessages from '../../components/ToastMessages';
 import PageTitle from '../../components/PageTitle';
 import NoDataFound from '../../components/NoDataFound/NoDataFound';
 import { useNotificationManagement } from './useNotification';
+import { BulkDeleteBar, useBulkDelete } from '../../components/BulkDelete';
 import { RichTextEditor } from '../../components/RichTextEditor';
-import { getNotificationTableColumns, NOTIFICATION_TYPE_FIELD, NOTIFICATION_INPUT_FIELDS, NOTIFICATION_DESCRIPTION_FIELD, NOTIFICATION_LINK_FIELDS, NOTIFICATION_DATE_FIELD, NOTIFICATION_COURSE_TYPE_FIELD, NOTIFICATION_COURSE_FIELD, NOTIFICATION_BATCH_FIELD, NOTIFICATION_USER_FIELD, NOTIFICATION_PUSH_DATE_FIELD, NOTIFICATION_PUSH_SCHEDULED_FIELD, SEND_PUSH_LABEL, FLASH_NOTIFICATION_TYPE, JOB_NOTIFICATION_TYPE, AGENCY_NOTIFICATION_TYPE, NOTIFICATION_TYPE_FILTER_FIELD, type NotificationRecord } from './Constant';
+import { getNotificationTableColumns, NOTIFICATION_TYPE_FIELD, NOTIFICATION_INPUT_FIELDS, NOTIFICATION_DESCRIPTION_FIELD, NOTIFICATION_LINK_FIELDS, NOTIFICATION_DATE_FIELD, NOTIFICATION_COURSE_TYPE_FIELD, NOTIFICATION_COURSE_FIELD, NOTIFICATION_BATCH_FIELD, NOTIFICATION_MODULE_FIELD, NOTIFICATION_ITEM_FIELD, NOTIFICATION_USER_FIELD, NOTIFICATION_PUSH_DATE_FIELD, NOTIFICATION_PUSH_SCHEDULED_FIELD, NOTIFICATION_QUIZ_CATEGORY_FIELD, SEND_PUSH_LABEL, FLASH_NOTIFICATION_TYPE, JOB_NOTIFICATION_TYPE, AGENCY_NOTIFICATION_TYPE, SYSTEM_NOTIFICATION_TYPE, NOTIFICATION_TYPE_FILTER_FIELD, type NotificationRecord } from './Constant';
 import add_Icon from '../../assets/add_Icon.svg';
 import filter_Icon from '../../assets/filter_Icon.svg';
 
@@ -29,6 +30,7 @@ interface NotificationProps {
 const Notification = ({ pageTitle = 'Notifications' }: NotificationProps) => {
     const {
         folderSelector,
+        moduleItems,
         typeFilter,
         handleTypeFilterChange,
         notificationsArray,
@@ -83,17 +85,36 @@ const Notification = ({ pageTitle = 'Notifications' }: NotificationProps) => {
         handleInputChange,
         handleSubmit,
         handleDeleteConfirm,
+        reloadNotifications,
         toastMessages,
+        showSuccess,
+        showError,
         hideToast,
     } = useNotificationManagement();
 
+    const bulkDelete = useBulkDelete({
+        resource: 'Notification',
+        visibleIds: notificationsArray.map((notification) => notification.id),
+        onDeleted: () => reloadNotifications(),
+        showSuccess,
+        showError,
+        noun: ['notification', 'notifications'],
+    });
+
     // Flash Notification: no start / end date. Job Notification: no course type, course, batch or users.
     // Agency Notification: only the type, title, description, link and file.
+    // System Notification: only the type, title, description, module, item and Send Push.
     const isAgency = formValues.notificationType === AGENCY_NOTIFICATION_TYPE;
-    const showDates = formValues.notificationType !== FLASH_NOTIFICATION_TYPE && !isAgency;
-    const showTargeting = formValues.notificationType !== JOB_NOTIFICATION_TYPE && !isAgency;
-    // A Flash Notification has no file
-    const showFile = formValues.notificationType !== FLASH_NOTIFICATION_TYPE;
+    const isSystem = formValues.notificationType === SYSTEM_NOTIFICATION_TYPE;
+    const showLink = !isSystem;
+    const showDates = formValues.notificationType !== FLASH_NOTIFICATION_TYPE && !isAgency && !isSystem;
+    const showTargeting = formValues.notificationType !== JOB_NOTIFICATION_TYPE && !isAgency && !isSystem;
+    const showPushDates = !isAgency && !isSystem;
+    // A Flash or System Notification has no file
+    const showFile = formValues.notificationType !== FLASH_NOTIFICATION_TYPE && !isSystem;
+    // A module whose items are quizzes (and every System Notification) first asks which kind of quiz, then lists those
+    // quizzes; the quiz picked is sent as itemId
+    const isQuizModule = moduleItems.itemType === 'quiz';
 
     const baseColumns = withSortAndSearch(getNotificationTableColumns(), {
         sortState,
@@ -134,9 +155,12 @@ const Notification = ({ pageTitle = 'Notifications' }: NotificationProps) => {
     const header = (
         <div className="report_main">
             <PageTitle title={pageTitle} />
-            <Button icon={<img src={add_Icon} alt="add-icon" />} variant="primary" className="page-title__button" onClick={openCreateModal}>
-                Add Notification
-            </Button>
+            <div className="bulk-header-actions">
+                <BulkDeleteBar {...bulkDelete.barProps} />
+                <Button icon={<img src={add_Icon} alt="add-icon" />} variant="primary" className="page-title__button" onClick={openCreateModal}>
+                    Add Notification
+                </Button>
+            </div>
         </div>
     );
 
@@ -181,6 +205,7 @@ const Notification = ({ pageTitle = 'Notifications' }: NotificationProps) => {
             <TableWithPagination
                 columns={columns}
                 dataSource={notificationsArray.map((notification) => ({ ...notification, key: notification.id }))}
+                rowSelection={bulkDelete.rowSelection}
                 loading={loading}
                 currentPage={currentPage}
                 pageSize={pageSize}
@@ -245,13 +270,15 @@ const Notification = ({ pageTitle = 'Notifications' }: NotificationProps) => {
                         onChange={(value) => handleInputChange('description', value)}
                         disabled={loading}
                     />
-                    <InputFields
-                        fields={NOTIFICATION_LINK_FIELDS}
-                        values={formValues}
-                        errors={formErrors}
-                        onChange={handleInputChange}
-                        disabled={loading}
-                    />
+                    {showLink && (
+                        <InputFields
+                            fields={NOTIFICATION_LINK_FIELDS}
+                            values={formValues}
+                            errors={formErrors}
+                            onChange={handleInputChange}
+                            disabled={loading}
+                        />
+                    )}
                     {showDates && (
                         <DateFieldsSection
                             className="date-fields-section--row"
@@ -302,7 +329,7 @@ const Notification = ({ pageTitle = 'Notifications' }: NotificationProps) => {
                             />
                         </>
                     )}
-                    {!isAgency && (
+                    {showPushDates && (
                         <>
                             <DateFieldsSection
                                 className="date-fields-section--row"
@@ -324,6 +351,41 @@ const Notification = ({ pageTitle = 'Notifications' }: NotificationProps) => {
                                 disabled={loading}
                             />
                         </>
+                    )}
+                    {/* The app module the notification opens, and (for a module with cards) the item inside it */}
+                    {!isAgency && (
+                        <DropdownField
+                            fields={[
+                                {
+                                    ...NOTIFICATION_MODULE_FIELD,
+                                    options: moduleItems.modules.map((module) => ({ value: module.id, label: module.moduleName })),
+                                    loading: moduleItems.modulesLoading,
+                                    disabled: loading,
+                                },
+                                // Which quizzes to list: Paid Competitive, Free Daily, ... (optional; none lists every quiz)
+                                ...(isQuizModule ? [{
+                                    ...NOTIFICATION_QUIZ_CATEGORY_FIELD,
+                                    disabled: loading,
+                                }] : []),
+                                ...(moduleItems.itemType ? [{
+                                    ...NOTIFICATION_ITEM_FIELD,
+                                    ...(isQuizModule ? { label: 'Quiz Name', placeholder: 'Search and select quiz' } : {}),
+                                    options: moduleItems.itemOptions,
+                                    loading: moduleItems.itemsLoading,
+                                    // A System Notification picks the quiz category first, then a quiz from that list
+                                    disabled: loading || (isSystem && !formValues.quizCategory),
+                                    // Searched on the server as the admin types, so the options are not filtered again here
+                                    filterOption: false,
+                                    onSearch: moduleItems.setItemSearch,
+                                }] : []),
+                            ]}
+                            values={{ moduleId: formValues.moduleId || '', quizCategory: formValues.quizCategory || '', itemId: formValues.itemId || '' }}
+                            onChange={(name, value) => {
+                                const single = Array.isArray(value) ? value[0] || '' : value;
+                                if (name === 'itemId') moduleItems.rememberItem(single);
+                                handleInputChange(name, single);
+                            }}
+                        />
                     )}
                     {/* An Agency Notification belongs to a folder (and sub folder) */}
                     {isAgency && (

@@ -114,6 +114,17 @@ export const useQuestionPaperManagement = (searchTerm = '', appliedFilters: Reco
         }
     }, [apiStatus.QuestionPaperData, operationType, showSuccess, showError, dispatch, currentPage, pageSize, searchTerm, appliedFilters, courseId]);
 
+    // Reloads the current page of the list (after a bulk delete)
+    const reloadQuestionPapers = () => {
+        dispatch(getQuestionPapers({
+            searchTerm: searchTerm.trim() || undefined,
+            courseId: courseId || undefined,
+            globalFilter: appliedFilters,
+            pageNumber: currentPage,
+            pageSize,
+        }) as any);
+    };
+
     const openCreateModal = () => {
         setSelectedMaterial(null);
         setFormValues({});
@@ -335,7 +346,10 @@ export const useQuestionPaperManagement = (searchTerm = '', appliedFilters: Reco
         handleFileChange,
         handleSubmit,
         handleDeleteConfirm,
+        reloadQuestionPapers,
         toastMessages,
+        showSuccess,
+        showError,
         hideToast,
     };
 };

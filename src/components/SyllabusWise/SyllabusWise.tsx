@@ -22,6 +22,7 @@ import {
 } from './Constant';
 import add_Icon from '../../assets/add_Icon.svg';
 import download_Icon from '../../assets/pngDownload.svg';
+import { BulkDeleteBar, useBulkDelete } from '../BulkDelete';
 
 interface SyllabusWiseProps {
     pageTitle: string;
@@ -66,9 +67,21 @@ const SyllabusWise = ({ pageTitle, tabs }: SyllabusWiseProps) => {
         handleInputChange,
         handleSubmit,
         handleDeleteConfirm,
+        reloadAfterBulkDelete,
         toastMessages,
+        showSuccess,
+        showError,
         hideToast,
     } = useSyllabusWise();
+
+    const bulkDelete = useBulkDelete({
+        resource: 'SyllabusWise',
+        visibleIds: records.map((record) => record.id),
+        onDeleted: (ids) => reloadAfterBulkDelete(ids.length),
+        showSuccess,
+        showError,
+        noun: ['syllabus wise plan', 'syllabus wise plans'],
+    });
 
     const baseColumns = withSortAndSearch(getSyllabusTableColumns(), {
         sortState,
@@ -104,9 +117,12 @@ const SyllabusWise = ({ pageTitle, tabs }: SyllabusWiseProps) => {
     const header = (
         <div className="report_main">
             <PageTitle title={pageTitle} />
-            <Button icon={<img src={add_Icon} alt="add-icon" />} variant="primary" className="page-title__button" onClick={openCreateModal}>
-                Add Syllabus Wise
-            </Button>
+            <div className="bulk-header-actions">
+                <BulkDeleteBar {...bulkDelete.barProps} />
+                <Button icon={<img src={add_Icon} alt="add-icon" />} variant="primary" className="page-title__button" onClick={openCreateModal}>
+                    Add Syllabus Wise
+                </Button>
+            </div>
         </div>
     );
 
@@ -148,6 +164,7 @@ const SyllabusWise = ({ pageTitle, tabs }: SyllabusWiseProps) => {
             <TableWithPagination
                 columns={columns}
                 dataSource={records.map((record) => ({ ...record, key: record.id }))}
+                rowSelection={bulkDelete.rowSelection}
                 loading={loading}
                 currentPage={currentPage}
                 pageSize={pageSize}

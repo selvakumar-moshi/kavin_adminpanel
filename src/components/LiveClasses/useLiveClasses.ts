@@ -77,6 +77,13 @@ export const useLiveClasses = () => {
     );
     const pagedRecords = filteredRecords.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
+    // After a bulk delete: stays on this page unless it no longer exists, then reloads
+    const reloadAfterBulkDelete = async (deletedCount: number) => {
+        const remaining = filteredRecords.length - deletedCount;
+        setCurrentPage((page) => Math.max(1, Math.min(page, Math.ceil(remaining / pageSize))));
+        await loadRecords();
+    };
+
     const handlePaginationChange = (page: number, newPageSize: number) => {
         if (newPageSize !== pageSize) {
             setPageSize(newPageSize);
@@ -308,7 +315,10 @@ export const useLiveClasses = () => {
         handleInputChange,
         handleSubmit,
         handleDeleteConfirm,
+        reloadAfterBulkDelete,
         toastMessages,
+        showSuccess,
+        showError,
         hideToast,
     };
 };

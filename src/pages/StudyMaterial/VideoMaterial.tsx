@@ -12,6 +12,7 @@ import { VIDEO_MATERIAL_TEXT_FIELDS, VIDEO_MATERIAL_LINK_FIELDS, MATERIAL_DESCRI
 import add_Icon from '../../assets/add_Icon.svg'
 import NoDataFound from '../../components/NoDataFound/NoDataFound';
 import Loader from '../../components/Loader/Loader';
+import { BulkDeleteBar, useBulkDelete } from '../../components/BulkDelete';
 
 const VideoMaterial: React.FC<VideoMaterialProps> = ({ searchTerm = '', appliedFilters = {}, courseId = '' }) => {
     const {
@@ -47,9 +48,21 @@ const VideoMaterial: React.FC<VideoMaterialProps> = ({ searchTerm = '', appliedF
         handleDropdownChange,
         handleSubmit,
         handleDeleteConfirm,
+        reloadVideoMaterials,
         toastMessages,
+        showSuccess,
+        showError,
         hideToast,
     } = useVideoMaterialManagement(searchTerm, appliedFilters, courseId);
+
+    const bulkDelete = useBulkDelete({
+        resource: 'VideoMaterial',
+        visibleIds: videoMaterialsArray.map((video) => video.id),
+        onDeleted: () => reloadVideoMaterials(),
+        showSuccess,
+        showError,
+        noun: ['video material', 'video materials'],
+    });
 
     const baseColumns = withSortAndSearch(getVideoMaterialTableColumns(getCourseName), {
         sortState,
@@ -96,9 +109,12 @@ const VideoMaterial: React.FC<VideoMaterialProps> = ({ searchTerm = '', appliedF
             <ToastMessages messages={toastMessages} onMessageClose={hideToast} />
 
             <div className="report_main">
-                <Button icon={<img src={add_Icon} alt="add-icon" />} variant="primary" className="page-title__button" onClick={openCreateModal}>
-                    Add Video Material
-                </Button>
+                <div className="bulk-header-actions">
+                    <BulkDeleteBar {...bulkDelete.barProps} />
+                    <Button icon={<img src={add_Icon} alt="add-icon" />} variant="primary" className="page-title__button" onClick={openCreateModal}>
+                        Add Video Material
+                    </Button>
+                </div>
             </div>
 
             {showLoader ? (
@@ -109,6 +125,7 @@ const VideoMaterial: React.FC<VideoMaterialProps> = ({ searchTerm = '', appliedF
             <TableWithPagination
                 columns={columns}
                 dataSource={videoMaterialsArray.map(video => ({ ...video, key: video.id }))}
+                rowSelection={bulkDelete.rowSelection}
                 loading={loading}
                 currentPage={currentPage}
                 pageSize={pageSize}

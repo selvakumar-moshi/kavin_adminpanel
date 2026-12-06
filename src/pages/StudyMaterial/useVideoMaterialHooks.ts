@@ -113,6 +113,18 @@ export const useVideoMaterialManagement = (searchTerm = '', appliedFilters: Reco
         }
     }, [apiStatus.VideoMaterialsData, operationType, showSuccess, showError, dispatch, currentPage, pageSize, searchTerm, appliedFilters, courseId]);
 
+    // Reloads the current page of the list (after a bulk delete)
+    const reloadVideoMaterials = () => {
+        dispatch(getVideoMaterials({
+            searchTerm: searchTerm.trim() || undefined,
+            courseId: courseId || undefined,
+            material: 'video',
+            globalFilter: appliedFilters,
+            pageNumber: currentPage,
+            pageSize,
+        }) as any);
+    };
+
     const openCreateModal = () => {
         setSelectedVideo(null);
         setFormValues({});
@@ -312,7 +324,10 @@ export const useVideoMaterialManagement = (searchTerm = '', appliedFilters: Reco
         handleDropdownChange,
         handleSubmit,
         handleDeleteConfirm,
+        reloadVideoMaterials,
         toastMessages,
+        showSuccess,
+        showError,
         hideToast,
     };
 };

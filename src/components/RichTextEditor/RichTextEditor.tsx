@@ -11,7 +11,12 @@ import {
   DeleteRowOutlined,
   DeleteColumnOutlined,
   DeleteOutlined,
+  AlignLeftOutlined,
+  AlignCenterOutlined,
+  AlignRightOutlined,
+  MenuOutlined,
 } from '@ant-design/icons';
+import { useTableResize } from './useTableResize';
 import { cleanRichTextValue, htmlToRichValue, normalizeUrl, richValueToHtml, sanitizeRichText, toInlineHtml } from '../../utils/richText';
 import { getPastedImage } from '../../utils/clipboardImage';
 import SymbolPicker from './SymbolPicker';
@@ -60,6 +65,18 @@ const FORMAT_BUTTONS: { command: FormatCommand; tooltip: string; icon: React.Rea
   { command: 'subscript', tooltip: 'Subscript', icon: <span>x<sub>2</sub></span> },
 ];
 
+type AlignCommand = 'justifyLeft' | 'justifyCenter' | 'justifyRight' | 'justifyFull';
+
+// Aligns the paragraph (or table cell) the caret is in
+const ALIGN_BUTTONS: { command: AlignCommand; tooltip: string; icon: React.ReactNode }[] = [
+  { command: 'justifyLeft', tooltip: 'Align left', icon: <AlignLeftOutlined /> },
+  { command: 'justifyCenter', tooltip: 'Align center', icon: <AlignCenterOutlined /> },
+  { command: 'justifyRight', tooltip: 'Align right', icon: <AlignRightOutlined /> },
+  { command: 'justifyFull', tooltip: 'Justify', icon: <MenuOutlined /> },
+];
+
+const NO_ALIGNMENT: Record<AlignCommand, boolean> = { justifyLeft: false, justifyCenter: false, justifyRight: false, justifyFull: false };
+
 // Size of the grid in the "Insert table" picker
 const TABLE_PICKER_ROWS = 8;
 const TABLE_PICKER_COLS = 8;
@@ -75,7 +92,8 @@ const TABLE_ACTIONS: TableAction[] = [
   { key: 'deleteTable', tooltip: 'Delete table', icon: <DeleteOutlined />, run: deleteTable },
 ];
 
-// Mirrors the Google Forms question box: Enter starts a new line, with Bold / Italic / Underline / Link / Clear formatting
+// Mirrors the Google Forms question box: Enter starts a new line, with Bold / Italic / Underline / Alignment / Link /
+// Tables (resizable by dragging their borders) / Clear formatting
 const RichTextEditor: React.FC<RichTextEditorProps> = ({
   name,
   label,
@@ -90,10 +108,12 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
   compact = false,
 }) => {
   const editorRef = useRef<HTMLDivElement>(null);
+  const wrapperRef = useRef<HTMLDivElement>(null);
   // The last value this editor emitted; a different incoming value means it was changed from outside (import, reset ...)
   const lastEmittedRef = useRef<string | null>(null);
   const savedRangeRef = useRef<Range | null>(null);
   const [activeCommands, setActiveCommands] = useState<Record<FormatCommand, boolean>>({ bold: false, italic: false, underline: false, superscript: false, subscript: false });
+  const [activeAlignment, setActiveAlignment] = useState<Record<AlignCommand, boolean>>(NO_ALIGNMENT);
   const [isLinkOpen, setIsLinkOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
   const [isInTable, setIsInTable] = useState(false);
@@ -132,8 +152,16 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
       superscript: document.queryCommandState('superscript'),
       subscript: document.queryCommandState('subscript'),
     });
+    if (!compact) {
+      setActiveAlignment({
+        justifyLeft: document.queryCommandState('justifyLeft'),
+        justifyCenter: document.queryCommandState('justifyCenter'),
+        justifyRight: document.queryCommandState('justifyRight'),
+        justifyFull: document.queryCommandState('justifyFull'),
+      });
+    }
     setIsInTable(Boolean(getCurrentCell(editorRef.current)));
-  }, []);
+  }, [compact]);
 
   useEffect(() => {
     if (!isEditing) return;
@@ -152,6 +180,8 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
     lastEmittedRef.current = stored;
     onChange(stored);
   };
+
+  const tableResize = useTableResize({ editorRef, wrapperRef, enabled: !compact && !disabled, onResized: emitChange });
 
   const runCommand = (command: string, argument?: string) => {
     editorRef.current?.focus();
@@ -429,8 +459,9 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
               </label>
             </div>
             <div className="ant-form-item-control">
-              <div className={wrapperClassName}>
+              <div className={wrapperClassName} ref={wrapperRef} onMouseLeave={tableResize.onWrapperMouseLeave}>
                 <div
+                  {...tableResize.contentHandlers}
                   ref={editorRef}
                   className="rich-text-editor__content"
                   contentEditable={!disabled}
@@ -447,6 +478,16 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
                   onKeyDown={handleKeyDown}
                   onPaste={handlePaste}
                 />
+                {tableResize.corner && (
+                  // Drag to resize the whole table (outside the editable content, so it is never saved)
+                  <span
+                    className="rich-text-editor__table-corner"
+                    style={{ top: tableResize.corner.top, left: tableResize.corner.left }}
+                    onMouseDown={tableResize.onCornerMouseDown}
+                    title="Drag to resize the table"
+                    aria-hidden="true"
+                  />
+                )}
                 {(!compact || isEditing) && (
                 <div className="rich-text-editor__toolbar">
                   {FORMAT_BUTTONS.filter(({ command }) => !compact || command === 'superscript' || command === 'subscript').map(({ command, tooltip, icon }) => (
@@ -466,6 +507,23 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
                   ))}
                   {!compact && (
                   <>
+                  <span className="rich-text-editor__divider" />
+                  {ALIGN_BUTTONS.map(({ command, tooltip, icon }) => (
+                    <Tooltip key={command} title={tooltip}>
+                      <button
+                        type="button"
+                        className={`rich-text-editor__btn${activeAlignment[command] ? ' rich-text-editor__btn--active' : ''}`}
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => runCommand(command)}
+                        aria-label={tooltip}
+                        aria-pressed={activeAlignment[command]}
+                        disabled={disabled}
+                      >
+                        {icon}
+                      </button>
+                    </Tooltip>
+                  ))}
+                  <span className="rich-text-editor__divider" />
                   <Popover
                     open={isLinkOpen}
                     onOpenChange={openLinkPopover}

@@ -6,12 +6,13 @@ import type { RootState } from '../../services/Store';
 import { getNotifications, createNotification, updateNotification, deleteNotification } from '../../services/LearningAction';
 import type { NotificationRecord } from './Constant';
 import dayjs from 'dayjs';
-import { getNotificationTableColumns, dayjsToISOString, NOTIFICATION_SEARCH_INPUT_FIELDS, FLASH_NOTIFICATION_TYPE, JOB_NOTIFICATION_TYPE, AGENCY_NOTIFICATION_TYPE, NOTIFICATION_TYPE_FILTER_ALL } from './Constant';
+import { getNotificationTableColumns, dayjsToISOString, NOTIFICATION_SEARCH_INPUT_FIELDS, FLASH_NOTIFICATION_TYPE, JOB_NOTIFICATION_TYPE, AGENCY_NOTIFICATION_TYPE, SYSTEM_NOTIFICATION_TYPE, QUIZ_CATEGORIES, NOTIFICATION_TYPE_FILTER_ALL } from './Constant';
 import { NOTIFICATION_FILTER_FIELDS } from '../../utils/filterUtils';
 import { useClientSideTableSortSearch } from '../../components/Table/useColumnSortSearch';
 import { NOTIFICATION_VALIDATION_RULES } from '../../utils/validationUtils';
 import { useCourseBatchOptions } from '../../utils/useCourseBatchOptions';
 import superSalesAPI from '../../services/LearningAPI';
+import { useModuleItems } from './useModuleItems';
 import { useFolderSelector } from '../Quiz/previousYear/useFolderSelectorHooks';
 
 export const useNotificationManagement = () => {
@@ -58,6 +59,19 @@ export const useNotificationManagement = () => {
     // Once a batch is chosen, only its users are listed
     const [batchRecipients, setBatchRecipients] = useState<{ id: string; name: string }[]>([]);
     const [recipientsLoading, setRecipientsLoading] = useState(false);
+
+    // The module the notification opens (optional) and, for a module with cards, the item inside it
+    // For a quiz module, the quiz category picked narrows the quizzes listed as items.
+    // A System Notification always points at a quiz, whatever module is picked.
+    const isSystemType = formValues.notificationType === SYSTEM_NOTIFICATION_TYPE;
+    const moduleItems = useModuleItems(
+        isModalVisible && !isAgencyType,
+        formValues.moduleId || '',
+        formValues.itemId || '',
+        showError,
+        QUIZ_CATEGORIES[formValues.quizCategory as string],
+        isSystemType ? 'quiz' : undefined,
+    );
 
     const { NotificationsData, apiStatus } = useSelector(
         (state: RootState) => state.learning
@@ -231,6 +245,8 @@ export const useNotificationManagement = () => {
             courseType: notification.courseType || '',
             courseId: notification.courseId || '',
             batchId: notification.batchId || '',
+            moduleId: notification.moduleId || '',
+            itemId: notification.itemId || '',
             sendPush: typeof notification.sendPush === 'boolean' ? notification.sendPush : undefined,
             userIds: notification.userIds ?? (notification.userId ? [notification.userId] : []),
             pushScheduledAt: notification.pushScheduledAt || null,
@@ -292,6 +308,20 @@ export const useNotificationManagement = () => {
             if (name === 'courseId') next.batchId = '';
             // Another batch means another set of users
             if (name === 'courseId' || name === 'batchId') next.userIds = [];
+            // Another module means another kind of item (and no quiz category); a System Notification's quiz doesn't depend on it
+            if (name === 'moduleId' && prev.notificationType !== SYSTEM_NOTIFICATION_TYPE) {
+                next.itemId = '';
+                next.quizCategory = '';
+            }
+            // The quiz picked may not be in another category
+            if (name === 'quizCategory') next.itemId = '';
+            // A System Notification is always a push, so Send Push is ticked when the type is picked
+            if (name === 'notificationType' && value === SYSTEM_NOTIFICATION_TYPE) next.sendPush = true;
+            // Switching type in or out of System Notification changes what the item is (quiz or the module's own kind)
+            if (name === 'notificationType' && (value === SYSTEM_NOTIFICATION_TYPE) !== (prev.notificationType === SYSTEM_NOTIFICATION_TYPE)) {
+                next.itemId = '';
+                next.quizCategory = '';
+            }
             return next;
         });
         if (name === 'courseId') {
@@ -330,6 +360,9 @@ export const useNotificationManagement = () => {
             newErrors.pushEndDate = 'Push End Date must not be before Push Start Date';
         }
 
+        // A System Notification has no link, so a link typed before switching to it can't block the form
+        if (formValues.notificationType === SYSTEM_NOTIFICATION_TYPE) delete newErrors.link;
+
         setFormErrors(newErrors);
         return Object.keys(newErrors).length === 0;
     };
@@ -347,21 +380,23 @@ export const useNotificationManagement = () => {
         const isJob = formValues.notificationType === JOB_NOTIFICATION_TYPE;
         // An Agency Notification is only a title, description, link and file
         const isAgency = formValues.notificationType === AGENCY_NOTIFICATION_TYPE;
+        // A System Notification is only a title, description, module, item and sendPush
+        const isSystem = formValues.notificationType === SYSTEM_NOTIFICATION_TYPE;
         // The dates are just days
         const toPayloadDate = (value: unknown) => (value ? dayjsToISOString(dayjs(value as string).startOf('day')) : '');
-        const startDate = isFlash || isAgency ? '' : toPayloadDate(formValues.startDate);
-        const endDate = isFlash || isAgency ? '' : toPayloadDate(formValues.endDate);
+        const startDate = isFlash || isAgency || isSystem ? '' : toPayloadDate(formValues.startDate);
+        const endDate = isFlash || isAgency || isSystem ? '' : toPayloadDate(formValues.endDate);
 
         const formData = new FormData();
         formData.append('title', formValues.title || '');
         formData.append('description', formValues.description || '');
-        formData.append('link', formValues.link || '');
+        if (!isSystem) formData.append('link', formValues.link || '');
         // A date that wasn't picked is left out
         if (startDate) formData.append('startDate', startDate);
         if (endDate) formData.append('endDate', endDate);
         formData.append('notificationType', formValues.notificationType || '');
         // Targeting is optional: only what was chosen is sent
-        if (!isJob && !isAgency) {
+        if (!isJob && !isAgency && !isSystem) {
             if (formValues.courseType) formData.append('courseType', formValues.courseType);
             if (formValues.courseId) formData.append('courseId', formValues.courseId);
             if (formValues.batchId) formData.append('batchId', formValues.batchId);
@@ -370,6 +405,12 @@ export const useNotificationManagement = () => {
             if (userIds.length === 1) formData.append('userId', userIds[0]);
             else userIds.forEach((userId) => formData.append('userIds', userId));
         }
+        // Module / item: only what was chosen is sent; the item only goes with a module that has cards
+        // For a quiz module the item is the quiz picked, so itemId is the quiz's id
+        if (!isAgency) {
+            if (formValues.moduleId) formData.append('moduleId', formValues.moduleId);
+            if ((isSystem || formValues.moduleId) && moduleItems.itemType && formValues.itemId) formData.append('itemId', formValues.itemId);
+        }
         if (isAgency) {
             Object.entries(folderFields).forEach(([name, value]) => formData.append(name, value));
         }
@@ -377,14 +418,14 @@ export const useNotificationManagement = () => {
         const pushScheduledAt = dayjsToISOString(formValues.pushScheduledAt);
         const pushStartDate = dayjsToISOString(formValues.pushStartDate);
         const pushEndDate = dayjsToISOString(formValues.pushEndDate);
-        if (!isAgency) {
+        if (!isAgency && !isSystem) {
             if (pushStartDate) formData.append('pushStartDate', pushStartDate);
             if (pushEndDate) formData.append('pushEndDate', pushEndDate);
             if (pushScheduledAt) formData.append('pushScheduledAt', pushScheduledAt);
         }
 
-        // A Flash Notification has no file
-        const file = isFlash ? undefined : fileList[0]?.originFileObj;
+        // A Flash or System Notification has no file
+        const file = isFlash || isSystem ? undefined : fileList[0]?.originFileObj;
         if (file) {
             formData.append('file', file);
         }
@@ -426,6 +467,17 @@ export const useNotificationManagement = () => {
         }
     };
 
+    // Reloads the current page of the list (after a bulk delete)
+    const reloadNotifications = () => {
+        dispatch(getNotifications({
+            searchTerm: searchValue.trim() || undefined,
+            globalFilter: appliedFilters,
+            pageNumber: currentPage,
+            pageSize,
+            notificationType: notificationTypeParam,
+        }) as any);
+    };
+
     const handleDeleteConfirm = () => {
         if (!selectedNotification) return;
         setOperationType('delete');
@@ -445,6 +497,8 @@ export const useNotificationManagement = () => {
             String(formValues.courseType || '') !== (selectedNotification.courseType || '') ||
             String(formValues.courseId || '') !== (selectedNotification.courseId || '') ||
             String(formValues.batchId || '') !== (selectedNotification.batchId || '') ||
+            String(formValues.moduleId || '') !== (selectedNotification.moduleId || '') ||
+            String(formValues.itemId || '') !== (selectedNotification.itemId || '') ||
             Boolean(formValues.sendPush) !== Boolean(selectedNotification.sendPush) ||
             [...(formValues.userIds || [])].sort().join(',') !== [...(selectedNotification.userIds ?? (selectedNotification.userId ? [selectedNotification.userId] : []))].sort().join(',') ||
             dayjsToISOString(formValues.pushScheduledAt) !== dayjsToISOString(selectedNotification.pushScheduledAt) ||
@@ -466,6 +520,7 @@ export const useNotificationManagement = () => {
             Boolean(formValues.courseType) ||
             Boolean(formValues.courseId) ||
             Boolean(formValues.batchId) ||
+            Boolean(formValues.moduleId) ||
             Boolean(formValues.sendPush) ||
             (formValues.userIds || []).length > 0 ||
             Boolean(formValues.pushScheduledAt) ||
@@ -476,6 +531,7 @@ export const useNotificationManagement = () => {
 
     return {
         folderSelector,
+        moduleItems,
         typeFilter,
         handleTypeFilterChange,
         notificationsArray: displayNotifications,
@@ -536,7 +592,10 @@ export const useNotificationManagement = () => {
         handleInputChange,
         handleSubmit,
         handleDeleteConfirm,
+        reloadNotifications,
         toastMessages,
+        showSuccess,
+        showError,
         hideToast,
     };
 };

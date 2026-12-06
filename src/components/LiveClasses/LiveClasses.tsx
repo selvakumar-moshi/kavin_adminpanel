@@ -34,6 +34,7 @@ import {
     type LiveClassRecord,
 } from './Constant';
 import add_Icon from '../../assets/add_Icon.svg';
+import { BulkDeleteBar, useBulkDelete } from '../BulkDelete';
 
 interface LiveClassesProps {
     pageTitle: string;
@@ -77,9 +78,21 @@ const LiveClasses = ({ pageTitle, tabs }: LiveClassesProps) => {
         handleInputChange,
         handleSubmit,
         handleDeleteConfirm,
+        reloadAfterBulkDelete,
         toastMessages,
+        showSuccess,
+        showError,
         hideToast,
     } = useLiveClasses();
+
+    const bulkDelete = useBulkDelete({
+        resource: 'LiveClasses',
+        visibleIds: records.map((record) => record.id),
+        onDeleted: (ids) => reloadAfterBulkDelete(ids.length),
+        showSuccess,
+        showError,
+        noun: ['live class', 'live classes'],
+    });
 
     const baseColumns = withSortAndSearch(getLiveClassTableColumns(), {
         sortState,
@@ -115,9 +128,12 @@ const LiveClasses = ({ pageTitle, tabs }: LiveClassesProps) => {
     const header = (
         <div className="report_main">
             <PageTitle title={pageTitle} />
-            <Button icon={<img src={add_Icon} alt="add-icon" />} variant="primary" className="page-title__button" onClick={openCreateModal}>
-                Add Live Class
-            </Button>
+            <div className="bulk-header-actions">
+                <BulkDeleteBar {...bulkDelete.barProps} />
+                <Button icon={<img src={add_Icon} alt="add-icon" />} variant="primary" className="page-title__button" onClick={openCreateModal}>
+                    Add Live Class
+                </Button>
+            </div>
         </div>
     );
 
@@ -150,6 +166,7 @@ const LiveClasses = ({ pageTitle, tabs }: LiveClassesProps) => {
             <TableWithPagination
                 columns={columns}
                 dataSource={records.map((record) => ({ ...record, key: record.id }))}
+                rowSelection={bulkDelete.rowSelection}
                 loading={loading}
                 currentPage={currentPage}
                 pageSize={pageSize}

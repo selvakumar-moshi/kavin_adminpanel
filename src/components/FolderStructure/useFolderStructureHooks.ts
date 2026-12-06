@@ -102,6 +102,10 @@ export const useFolderStructureManagement = () => {
         };
     }, [selectedFolderId, subFoldersVersion, showError]);
 
+    // After a bulk delete. Folders: a deleted selected folder falls back to the first one left (loadFolders does that).
+    const reloadFolders = () => loadFolders();
+    const reloadSubFolders = () => setSubFoldersVersion((version) => version + 1);
+
     const selectedFolder = folders.find((folder) => folder.id === selectedFolderId) ?? null;
 
     const toggleExpanded = (key: string) => {
@@ -351,7 +355,11 @@ export const useFolderStructureManagement = () => {
         openDeleteNestedModal,
         closeDeleteModal,
         handleDeleteConfirm,
+        reloadFolders,
+        reloadSubFolders,
         toastMessages,
+        showSuccess,
+        showError,
         hideToast,
     };
 };

@@ -64,6 +64,11 @@ export const useCourseManagement = () => {
         }
     }, [apiStatus.CoursesData, operationType, showSuccess, showError, dispatch, courseType]);
 
+    // Reloads the course cards (after a bulk delete)
+    const reloadCourses = () => {
+        dispatch(getCourses({ courseType }) as any);
+    };
+
     const openCreateModal = () => {
         setFormValues({});
         setFormErrors({});
@@ -233,7 +238,10 @@ export const useCourseManagement = () => {
         handleEditSubmit,
         handleDeleteConfirm,
         handleCardClick,
+        reloadCourses,
         toastMessages,
+        showSuccess,
+        showError,
         hideToast,
     };
 };

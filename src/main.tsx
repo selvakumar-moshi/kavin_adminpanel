@@ -38,8 +38,10 @@ import './styles/StatusBadge.scss';
 import './styles/Dashboard.scss';
 import './styles/NoDataFound.scss';
 import './styles/Notification.scss';
+import './styles/Module.scss';
 import './styles/AppSettings.scss';
 import './styles/Checkbox.scss';
+import './styles/BulkDelete.scss';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
     <Provider store={Store}>

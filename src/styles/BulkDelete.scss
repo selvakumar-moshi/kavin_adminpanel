@@ -1,0 +1,137 @@
+// The bulk delete bar and the Add button, side by side at the right of a page header
+.bulk-header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-left: auto;
+}
+
+// "N items selected · Clear · Delete", shown beside each list's Add button
+.bulk-delete-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+
+  &__count {
+    font-size: 14px;
+    font-weight: 500;
+    color: #333;
+    white-space: nowrap;
+  }
+
+  &__clear {
+    border: none;
+    background: transparent;
+    padding: 0;
+    color: #ec7d16;
+    font-size: 14px;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      text-decoration: underline;
+    }
+  }
+
+  &__delete {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    // As tall as the Add buttons beside it
+    height: 32px;
+    padding: 0 16px;
+    border: 1px solid #d13f3f;
+    border-radius: 24px;
+    background: #fff;
+    color: #d13f3f;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: #d13f3f;
+      color: #fff;
+    }
+
+    &:disabled {
+      border-color: #d9d9d9;
+      color: rgba(0, 0, 0, 0.25);
+      cursor: not-allowed;
+    }
+  }
+}
+
+// A selectable course card / folder row: the checkbox sits in its corner and doesn't trigger the row's own click
+.bulk-select-checkbox {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+
+  input {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: #ec7d16;
+    cursor: pointer;
+  }
+}
+
+.course-card {
+  position: relative;
+
+  .bulk-select-checkbox {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+  }
+
+  &--selected {
+    outline: 2px solid #ec7d16;
+  }
+
+  // Keeps a long title clear of the checkbox in the corner
+  .course-card__title {
+    padding-right: 24px;
+  }
+}
+
+.course-select-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 14px;
+  color: #333;
+  cursor: pointer;
+  user-select: none;
+}
+
+// Header row of a folder panel: the select-all box beside the title
+.folder-structure__select-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+// The narrow Folders panel puts its bar on a row of its own under the head
+.folder-structure__bulk {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 8px;
+}
+
+// Smaller Delete button in the folder panels, to match their "Add" buttons
+.folder-structure {
+  .bulk-delete-bar__delete {
+    padding: 0 12px;
+  }
+
+  .folder-structure__item .bulk-select-checkbox {
+    margin-right: 4px;
+  }
+}

@@ -20,6 +20,7 @@ import { getQuizTableColumns, QUIZ_PUBLISH_DATE_FIELDS, QUIZ_PUBLISH_EXPIRE_FIEL
 import add_Icon from '../../assets/add_Icon.svg';
 import filter_Icon from '../../assets/filter_Icon.svg';
 import NoDataFound from '../../components/NoDataFound/NoDataFound';
+import { BulkDeleteBar, useBulkDelete } from '../../components/BulkDelete';
 
 const Quiz = () => {
     const [showSchoolQuizForm, setShowSchoolQuizForm] = useState(false);
@@ -85,9 +86,21 @@ const Quiz = () => {
         openPublishModal,
         closePublishModal,
         handlePublishConfirm,
+        reloadQuizzes,
         toastMessages,
+        showSuccess,
+        showError,
         hideToast,
     } = useQuizManagement();
+
+    const bulkDelete = useBulkDelete({
+        resource: 'Quiz',
+        visibleIds: quizzesArray.map((quiz) => quiz.id),
+        onDeleted: () => reloadQuizzes(),
+        showSuccess,
+        showError,
+        noun: ['quiz', 'quizzes'],
+    });
 
     const baseColumns = withSortAndSearch(getQuizTableColumns(listQuizType), {
         sortState,
@@ -149,9 +162,12 @@ const Quiz = () => {
             <ToastMessages messages={toastMessages} onMessageClose={hideToast} />
             <div className="report_main">
                 <PageTitle title="Quiz" />
-                <Button icon={<img src={add_Icon} alt="add-icon" />} variant="primary" className="page-title__button" onClick={listQuizType === QUIZ_TYPE_SCHOOL ? () => setShowSchoolQuizForm(true) : openCreateQuiz}>
-                    Add Quiz
-                </Button>
+                <div className="bulk-header-actions">
+                    <BulkDeleteBar {...bulkDelete.barProps} />
+                    <Button icon={<img src={add_Icon} alt="add-icon" />} variant="primary" className="page-title__button" onClick={listQuizType === QUIZ_TYPE_SCHOOL ? () => setShowSchoolQuizForm(true) : openCreateQuiz}>
+                        Add Quiz
+                    </Button>
+                </div>
             </div>
 
             <div className='report_main'>
@@ -191,6 +207,7 @@ const Quiz = () => {
             <TableWithPagination
                 columns={columns}
                 dataSource={quizzesArray.map((quiz) => ({ ...quiz, key: quiz.id }))}
+                rowSelection={bulkDelete.rowSelection}
                 loading={loading}
                 currentPage={currentPage}
                 pageSize={pageSize}

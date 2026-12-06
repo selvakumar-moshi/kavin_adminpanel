@@ -166,6 +166,18 @@ export const useQuizManagement = () => {
     }, [apiStatus.QuizzesData, operationType, showSuccess, showError, dispatch, currentPage, pageSize, searchValue, appliedFilters, listQuizType, listQuizToView]);
 
     // A quiz was created from the embedded School Book Revision form: confirm it and reload the list
+    // Reloads the current page of the list (after a bulk delete)
+    const reloadQuizzes = () => {
+        dispatch(getQuizzes({
+            searchTerm: searchValue.trim() || undefined,
+            globalFilter: appliedFilters,
+            pageNumber: currentPage,
+            pageSize,
+            quizType: listQuizType,
+            quizToView: listQuizToView,
+        }) as any);
+    };
+
     const handleSchoolQuizCreated = () => {
         showSuccess('Quiz created successfully!');
         dispatch(getQuizzes({
@@ -387,7 +399,10 @@ export const useQuizManagement = () => {
         openPublishModal,
         closePublishModal,
         handlePublishConfirm,
+        reloadQuizzes,
         toastMessages,
+        showSuccess,
+        showError,
         hideToast,
     };
 };

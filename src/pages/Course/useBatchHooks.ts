@@ -62,6 +62,11 @@ export const useBatchManagement = (courseId: string | undefined) => {
         }
     }, [dispatch, courseId, currentPage, pageSize, trimmedSearchTerm]);
 
+    // Reloads the current page of the list (after a bulk delete)
+    const reloadBatches = () => {
+        if (courseId) dispatch(getBatches({ courseId, searchTerm: trimmedSearchTerm || undefined, pageNumber: currentPage, pageSize }) as any);
+    };
+
     const handlePaginationChange = (page: number, newPageSize: number) => {
         setCurrentPage(page);
         if (newPageSize !== pageSize) {
@@ -323,7 +328,10 @@ export const useBatchManagement = (courseId: string | undefined) => {
         getColumnSearchValue,
         handleColumnSearch,
 
+        reloadBatches,
         toastMessages,
+        showSuccess,
+        showError,
         hideToast,
     };
 };

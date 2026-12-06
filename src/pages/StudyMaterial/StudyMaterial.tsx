@@ -15,6 +15,7 @@ import { useStudyMaterialManagement } from './useStudyMaterialHooks';
 import { STUDY_MATERIAL_TEXT_FIELDS, MATERIAL_DESCRIPTION_FIELD, MATERIAL_TO_VIEW_OPTIONS, getStudyMaterialTableColumns, type StudyMaterialProps, type StudyMaterialRecord } from './Constants';
 import add_Icon from '../../assets/add_Icon.svg';
 import NoDataFound from '../../components/NoDataFound/NoDataFound';
+import { BulkDeleteBar, useBulkDelete } from '../../components/BulkDelete';
 
 const StudyMaterial: React.FC<StudyMaterialProps> = ({ searchTerm = '', appliedFilters = {}, courseId = '' }) => {
     const {
@@ -52,9 +53,21 @@ const StudyMaterial: React.FC<StudyMaterialProps> = ({ searchTerm = '', appliedF
         handleFileChange,
         handleSubmit,
         handleDeleteConfirm,
+        reloadStudyMaterials,
         toastMessages,
+        showSuccess,
+        showError,
         hideToast,
     } = useStudyMaterialManagement(searchTerm, appliedFilters, courseId);
+
+    const bulkDelete = useBulkDelete({
+        resource: 'StudyMaterial',
+        visibleIds: studyMaterialsArray.map((material) => material.id),
+        onDeleted: () => reloadStudyMaterials(),
+        showSuccess,
+        showError,
+        noun: ['study material', 'study materials'],
+    });
 
     const [replacingFile, setReplacingFile] = useState(false);
 
@@ -109,9 +122,12 @@ const StudyMaterial: React.FC<StudyMaterialProps> = ({ searchTerm = '', appliedF
             <ToastMessages messages={toastMessages} onMessageClose={hideToast} />
 
             <div className="report_main">
-                <Button icon={<img src={add_Icon} alt="add-icon" />} variant="primary" className="page-title__button" onClick={openCreateModal}>
-                    Add Study Material
-                </Button>
+                <div className="bulk-header-actions">
+                    <BulkDeleteBar {...bulkDelete.barProps} />
+                    <Button icon={<img src={add_Icon} alt="add-icon" />} variant="primary" className="page-title__button" onClick={openCreateModal}>
+                        Add Study Material
+                    </Button>
+                </div>
             </div>
 
             {showLoader ? (
@@ -122,6 +138,7 @@ const StudyMaterial: React.FC<StudyMaterialProps> = ({ searchTerm = '', appliedF
             <TableWithPagination
                 columns={columns}
                 dataSource={studyMaterialsArray.map(material => ({ ...material, key: material.id }))}
+                rowSelection={bulkDelete.rowSelection}
                 loading={loading}
                 currentPage={currentPage}
                 pageSize={pageSize}

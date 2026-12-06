@@ -1,0 +1,15 @@
+.module-container {
+    .custom-table {
+        top: 172px;
+    }
+}
+
+// Module image in the table
+.module-thumb {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    object-fit: cover;
+    border: 1px solid #e6e9f5;
+    background: #fff;
+}

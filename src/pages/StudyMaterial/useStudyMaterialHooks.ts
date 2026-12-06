@@ -116,6 +116,18 @@ export const useStudyMaterialManagement = (searchTerm = '', appliedFilters: Reco
         }
     }, [apiStatus.StudyMaterialsData, operationType, showSuccess, showError, dispatch, currentPage, pageSize, searchTerm, appliedFilters, courseId]);
 
+    // Reloads the current page of the list (after a bulk delete)
+    const reloadStudyMaterials = () => {
+        dispatch(getStudyMaterials({
+            searchTerm: searchTerm.trim() || undefined,
+            courseId: courseId || undefined,
+            material: 'study',
+            globalFilter: appliedFilters,
+            pageNumber: currentPage,
+            pageSize,
+        }) as any);
+    };
+
     const openCreateModal = () => {
         setSelectedMaterial(null);
         setFormValues({});
@@ -337,7 +349,10 @@ export const useStudyMaterialManagement = (searchTerm = '', appliedFilters: Reco
         handleFileChange,
         handleSubmit,
         handleDeleteConfirm,
+        reloadStudyMaterials,
         toastMessages,
+        showSuccess,
+        showError,
         hideToast,
     };
 };
