@@ -16,7 +16,7 @@ import ToastMessages from '../../components/ToastMessages';
 import PageTitle from '../../components/PageTitle';
 import { useQuizManagement } from './useQuizHooks';
 import SchoolBookQuiz from './schoolBook/SchoolBookQuiz';
-import { getQuizTableColumns, QUIZ_PUBLISH_DATE_FIELDS, QUIZ_PUBLISH_EXPIRE_FIELD, QUIZ_COPY_TITLE_FIELD, QUIZ_TO_VIEW_PAID, QUIZ_TAB_FREE, QUIZ_TYPE_SCHOOL, isCourseLessQuizType, FREE_QUIZ_KINDS, usesFolderSelector, type QuizRecord, Quiz_TAB_ITEMS } from './Constant';
+import { getQuizTableColumns, QUIZ_PUBLISH_DATE_FIELDS, QUIZ_PUBLISH_EXPIRE_FIELD, QUIZ_COPY_TITLE_FIELD, QUIZ_TO_VIEW_PAID, QUIZ_TAB_FREE, QUIZ_TYPE_SCHOOL, isCourseLessQuizType, FREE_QUIZ_KINDS, usesFolderSelector, flattenQuizQuestions, type QuizRecord, Quiz_TAB_ITEMS } from './Constant';
 import add_Icon from '../../assets/add_Icon.svg';
 import filter_Icon from '../../assets/filter_Icon.svg';
 import NoDataFound from '../../components/NoDataFound/NoDataFound';
@@ -153,6 +153,8 @@ const Quiz = () => {
         );
     }
 
+    const totalQuestions = quizzesArray.reduce((sum, quiz) => sum + flattenQuizQuestions(quiz.questions).length, 0);
+
     if (loading && quizzesArray.length === 0) {
         return <Loader size="large" spinning={true} fullScreen={false} />;
     }
@@ -173,6 +175,11 @@ const Quiz = () => {
             <div className='report_main'>
                 <TabsComponent items={Quiz_TAB_ITEMS} activeKey={activeTab} onChange={setActiveTab} />
                 <div className="dl_filter_main">
+                    {/* The Quest Count column added up over the quizzes listed */}
+                    <div className="quiz-question-total" data-testid="quiz-question-total">
+                        Total Questions
+                        <span className="quiz-question-total__value">{totalQuestions}</span>
+                    </div>
                     {/* The Free MCQ tab holds several kinds of quiz; this picks which one the table lists */}
                     {activeTab === QUIZ_TAB_FREE && (
                         <DropdownField
