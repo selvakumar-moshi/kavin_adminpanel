@@ -18,9 +18,13 @@ export interface NotificationRecord {
     courseType?: string | null;
     courseId?: string | null;
     batchId?: string | null;
+    // A Paid notification can be for a syllabus wise plan instead of a course / batch
+    syllabusId?: string | null;
     // The app module the notification opens, and the item (course, quiz, ...) inside it
     moduleId?: string | null;
     itemId?: string | null;
+    // The module picked in the form (by name)
+    moduleName?: string | null;
     // An Agency Notification belongs to a folder (and the deepest sub folder picked)
     folderId?: string | null;
     subFolderId?: string | null;
@@ -45,7 +49,8 @@ export const NOTIFICATION_SEARCH_INPUT_FIELDS = [
     },
 ];
 
-// A Flash Notification goes out at once (no start / end date); a Job Notification is not aimed at a course, batch or users
+// A Flash Notification (shown as "Scroll Notification") goes out at once (no start / end date); a Job Notification is not
+// aimed at a course, batch or users. The value stays 'Flash Notification', which is what the API stores; only the label changed.
 export const FLASH_NOTIFICATION_TYPE = 'Flash Notification';
 export const JOB_NOTIFICATION_TYPE = 'Job Notification';
 // An Agency Notification has only a title, description, link and file
@@ -55,7 +60,7 @@ export const AGENCY_NOTIFICATION_TYPE = 'Agency Notification';
 export const SYSTEM_NOTIFICATION_TYPE = 'System Notification';
 
 export const NOTIFICATION_TYPE_OPTIONS = [
-    { value: FLASH_NOTIFICATION_TYPE, label: 'Flash Notification' },
+    { value: FLASH_NOTIFICATION_TYPE, label: 'Scroll Notification' },
     { value: JOB_NOTIFICATION_TYPE, label: 'Job Notification' },
     { value: AGENCY_NOTIFICATION_TYPE, label: 'Agency Notification' },
     { value: SYSTEM_NOTIFICATION_TYPE, label: 'System Notification' },
@@ -63,6 +68,10 @@ export const NOTIFICATION_TYPE_OPTIONS = [
 
 // The type filter beside the search box; All lists every type (sent as an empty notificationType)
 export const NOTIFICATION_TYPE_FILTER_ALL = 'All';
+
+// The label a stored type is shown with (Flash Notification -> Scroll Notification)
+export const getNotificationTypeLabel = (value?: string | null) =>
+    NOTIFICATION_TYPE_OPTIONS.find((option) => option.value === value)?.label || value || '';
 
 export const NOTIFICATION_TYPE_FILTER_FIELD = [
     {
@@ -138,39 +147,28 @@ export const NOTIFICATION_COURSE_FIELD = {
     placeholder: 'Select course',
 };
 
+// The Module dropdown: the module's name is what is picked and sent (as moduleName)
 export const NOTIFICATION_MODULE_FIELD = {
-    name: 'moduleId',
+    name: 'moduleName',
     label: 'Module',
     placeholder: 'Select module',
 };
 
-export const NOTIFICATION_ITEM_FIELD = {
-    name: 'itemId',
-    label: 'Item',
-    placeholder: 'Search and select item',
-};
+// The module names offered in the dropdown, a fixed list kept here. Add / remove / rename them as needed.
+export const NOTIFICATION_MODULE_NAMES: string[] = [
+    'Competitive',
+    'Free Competitive',
+    'Jobs',
+    'School Books',
+    'Syllabus Wise',
+    'Current Affaris',
+];
 
-// For a module whose items are quizzes: which quizzes the Item dropdown lists. Only narrows the list; it is not saved.
-export interface QuizCategory {
-    quizToView: 'Paid' | 'Free';
-    quizType: string;
-}
-
-export const QUIZ_CATEGORIES: Record<string, QuizCategory & { label: string }> = {
-    paidCompetitive: { label: 'Paid Competitive Quiz', quizToView: 'Paid', quizType: 'competitive' },
-    freeCompetitive: { label: 'Free Competitive Quiz', quizToView: 'Free', quizType: 'competitive' },
-    freeDaily: { label: 'Free Daily Quiz', quizToView: 'Free', quizType: 'daily' },
-    freeSchool: { label: 'Free School Quiz', quizToView: 'Free', quizType: 'school' },
-    freeCurrentAffairs: { label: 'Free Current Affairs Quiz', quizToView: 'Free', quizType: 'currentAffairs' },
-    freePreviousYear: { label: 'Free Previous Year Quiz', quizToView: 'Free', quizType: 'previousYear' },
-    freeSyllabusWise: { label: 'Free Syllabus Wise Quiz', quizToView: 'Free', quizType: 'syllabusWise' },
-};
-
-export const NOTIFICATION_QUIZ_CATEGORY_FIELD = {
-    name: 'quizCategory',
-    label: 'Quiz',
-    placeholder: 'Select quiz category',
-    options: Object.entries(QUIZ_CATEGORIES).map(([value, { label }]) => ({ value, label })),
+// Only for Paid: a syllabus wise plan (GET /SyllabusWise). Picking one rules out a course / batch, and the other way round.
+export const NOTIFICATION_SYLLABUS_FIELD = {
+    name: 'syllabusId',
+    label: 'Syllabus',
+    placeholder: 'Select syllabus',
 };
 
 export const NOTIFICATION_BATCH_FIELD = {
@@ -207,6 +205,8 @@ export const NOTIFICATION_PUSH_SCHEDULED_FIELD = [
         label: 'Push Scheduled At',
         placeholder: 'Select date & time',
         disablePastDates: true,
+        // Read-only: shows the saved schedule, it can't be changed here
+        disabled: true,
     },
 ];
 
@@ -234,7 +234,8 @@ export const getNotificationTableColumns = (): ITableColumn[] => [
         dataIndex: 'notificationType',
         key: 'notificationType',
         searchType: 'text',
-        sorter: (a: NotificationRecord, b: NotificationRecord) => compareText(a.notificationType, b.notificationType),
+        sorter: (a: NotificationRecord, b: NotificationRecord) => compareText(getNotificationTypeLabel(a.notificationType), getNotificationTypeLabel(b.notificationType)),
+        render: (value: string) => getNotificationTypeLabel(value),
     },
     {
         title: 'Description',

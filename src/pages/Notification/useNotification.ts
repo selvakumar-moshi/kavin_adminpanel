@@ -6,13 +6,12 @@ import type { RootState } from '../../services/Store';
 import { getNotifications, createNotification, updateNotification, deleteNotification } from '../../services/LearningAction';
 import type { NotificationRecord } from './Constant';
 import dayjs from 'dayjs';
-import { getNotificationTableColumns, dayjsToISOString, NOTIFICATION_SEARCH_INPUT_FIELDS, FLASH_NOTIFICATION_TYPE, JOB_NOTIFICATION_TYPE, AGENCY_NOTIFICATION_TYPE, SYSTEM_NOTIFICATION_TYPE, QUIZ_CATEGORIES, NOTIFICATION_TYPE_FILTER_ALL } from './Constant';
+import { getNotificationTableColumns, dayjsToISOString, NOTIFICATION_SEARCH_INPUT_FIELDS, FLASH_NOTIFICATION_TYPE, JOB_NOTIFICATION_TYPE, AGENCY_NOTIFICATION_TYPE, SYSTEM_NOTIFICATION_TYPE, NOTIFICATION_TYPE_FILTER_ALL } from './Constant';
 import { NOTIFICATION_FILTER_FIELDS } from '../../utils/filterUtils';
 import { useClientSideTableSortSearch } from '../../components/Table/useColumnSortSearch';
 import { NOTIFICATION_VALIDATION_RULES } from '../../utils/validationUtils';
 import { useCourseBatchOptions } from '../../utils/useCourseBatchOptions';
 import superSalesAPI from '../../services/LearningAPI';
-import { useModuleItems } from './useModuleItems';
 import { useFolderSelector } from '../Quiz/previousYear/useFolderSelectorHooks';
 
 export const useNotificationManagement = () => {
@@ -59,19 +58,9 @@ export const useNotificationManagement = () => {
     // Once a batch is chosen, only its users are listed
     const [batchRecipients, setBatchRecipients] = useState<{ id: string; name: string }[]>([]);
     const [recipientsLoading, setRecipientsLoading] = useState(false);
-
-    // The module the notification opens (optional) and, for a module with cards, the item inside it
-    // For a quiz module, the quiz category picked narrows the quizzes listed as items.
-    // A System Notification always points at a quiz, whatever module is picked.
-    const isSystemType = formValues.notificationType === SYSTEM_NOTIFICATION_TYPE;
-    const moduleItems = useModuleItems(
-        isModalVisible && !isAgencyType,
-        formValues.moduleId || '',
-        formValues.itemId || '',
-        showError,
-        QUIZ_CATEGORIES[formValues.quizCategory as string],
-        isSystemType ? 'quiz' : undefined,
-    );
+    // The syllabus wise plans offered for a Paid notification (loaded the first time the form opens)
+    const [syllabuses, setSyllabuses] = useState<{ id: string; title: string }[]>([]);
+    const [syllabusesLoading, setSyllabusesLoading] = useState(false);
 
     const { NotificationsData, apiStatus } = useSelector(
         (state: RootState) => state.learning
@@ -195,6 +184,21 @@ export const useNotificationManagement = () => {
         }
     };
 
+    // The syllabus wise plans (GET /SyllabusWise), listed by title
+    const loadSyllabuses = async () => {
+        if (syllabuses.length > 0 || syllabusesLoading) return;
+        setSyllabusesLoading(true);
+        try {
+            const res = await superSalesAPI.getSyllabusWiseList();
+            const items: any[] = Array.isArray(res?.data?.data) ? res.data.data : [];
+            setSyllabuses(items.map((item) => ({ id: item.id, title: item.title || '' })));
+        } catch (error: any) {
+            showError(error?.response?.data?.message || error?.message || 'Failed to load syllabus');
+        } finally {
+            setSyllabusesLoading(false);
+        }
+    };
+
     // The users of the chosen batch (GET /Notification/recipients), listed by name
     const loadRecipients = async (batchId: string) => {
         if (!batchId) {
@@ -222,6 +226,7 @@ export const useNotificationManagement = () => {
         loadBatches('');
         setBatchRecipients([]);
         loadUsers();
+        loadSyllabuses();
         setSelectedNotification(null);
         setFormValues({});
         setFormErrors({});
@@ -233,6 +238,7 @@ export const useNotificationManagement = () => {
     const openEditModal = (notification: NotificationRecord) => {
         loadBatches(notification.courseId || '');
         loadUsers();
+        loadSyllabuses();
         loadRecipients(notification.batchId || '');
         setSelectedNotification(notification);
         setFormValues({
@@ -245,8 +251,8 @@ export const useNotificationManagement = () => {
             courseType: notification.courseType || '',
             courseId: notification.courseId || '',
             batchId: notification.batchId || '',
-            moduleId: notification.moduleId || '',
-            itemId: notification.itemId || '',
+            syllabusId: notification.syllabusId || '',
+            moduleName: notification.moduleName || '',
             sendPush: typeof notification.sendPush === 'boolean' ? notification.sendPush : undefined,
             userIds: notification.userIds ?? (notification.userId ? [notification.userId] : []),
             pushScheduledAt: notification.pushScheduledAt || null,
@@ -302,28 +308,41 @@ export const useNotificationManagement = () => {
     };
 
     const handleInputChange = (name: string, value: any) => {
+        // Another type starts its own fields over: only the title and description are kept, Send Push is unticked (a
+        // System Notification ticks it again just below) and the module, link, dates, targeting, folder and file are cleared
+        const typeChanged = name === 'notificationType' && value !== formValues.notificationType;
+        if (typeChanged) {
+            setFileList([]);
+            folderSelector.handleFolderChange('');
+            loadBatches('');
+            loadRecipients('');
+        }
         setFormValues(prev => {
-            const next = { ...prev, [name]: value };
+            const base = typeChanged
+                ? { title: prev.title, description: prev.description, sendPush: false }
+                : prev;
+            const next: Record<string, any> = { ...base, [name]: value };
             // Another course means another set of batches; the chosen batch no longer applies
             if (name === 'courseId') next.batchId = '';
             // Another batch means another set of users
             if (name === 'courseId' || name === 'batchId') next.userIds = [];
-            // Another module means another kind of item (and no quiz category); a System Notification's quiz doesn't depend on it
-            if (name === 'moduleId' && prev.notificationType !== SYSTEM_NOTIFICATION_TYPE) {
-                next.itemId = '';
-                next.quizCategory = '';
-            }
-            // The quiz picked may not be in another category
-            if (name === 'quizCategory') next.itemId = '';
             // A System Notification is always a push, so Send Push is ticked when the type is picked
             if (name === 'notificationType' && value === SYSTEM_NOTIFICATION_TYPE) next.sendPush = true;
-            // Switching type in or out of System Notification changes what the item is (quiz or the module's own kind)
-            if (name === 'notificationType' && (value === SYSTEM_NOTIFICATION_TYPE) !== (prev.notificationType === SYSTEM_NOTIFICATION_TYPE)) {
-                next.itemId = '';
-                next.quizCategory = '';
+            // The syllabus is only for Paid
+            if (name === 'courseType' && value !== 'Paid') next.syllabusId = '';
+            // A syllabus and a course / batch can't both be picked
+            if (name === 'syllabusId' && value) {
+                next.courseId = '';
+                next.batchId = '';
+                next.userIds = [];
             }
             return next;
         });
+        // Picking a syllabus cleared the course / batch, so their batches and users go too
+        if (name === 'syllabusId' && value) {
+            loadBatches('');
+            loadRecipients('');
+        }
         if (name === 'courseId') {
             loadBatches(value || '');
             loadRecipients('');
@@ -332,7 +351,10 @@ export const useNotificationManagement = () => {
 
         const error = validateSingleField(name, value);
         setFormErrors(prev => {
-            const newErrors = { ...prev };
+            // The cleared fields' errors go with them
+            const newErrors: Record<string, string> = typeChanged
+                ? Object.fromEntries(Object.entries(prev).filter(([field]) => field === 'title' || field === 'description'))
+                : { ...prev };
             if (error) {
                 newErrors[name] = error;
             } else {
@@ -388,8 +410,11 @@ export const useNotificationManagement = () => {
         const endDate = isFlash || isAgency || isSystem ? '' : toPayloadDate(formValues.endDate);
 
         const formData = new FormData();
-        formData.append('title', formValues.title || '');
-        formData.append('description', formValues.description || '');
+        // An Agency Notification has no title or description
+        if (!isAgency) {
+            formData.append('title', formValues.title || '');
+            formData.append('description', formValues.description || '');
+        }
         if (!isSystem) formData.append('link', formValues.link || '');
         // A date that wasn't picked is left out
         if (startDate) formData.append('startDate', startDate);
@@ -398,19 +423,22 @@ export const useNotificationManagement = () => {
         // Targeting is optional: only what was chosen is sent
         if (!isJob && !isAgency && !isSystem) {
             if (formValues.courseType) formData.append('courseType', formValues.courseType);
-            if (formValues.courseId) formData.append('courseId', formValues.courseId);
-            if (formValues.batchId) formData.append('batchId', formValues.batchId);
+            // A Paid notification goes to either a syllabus or a course / batch, never both
+            const syllabusId = formValues.courseType === 'Paid' ? formValues.syllabusId : '';
+            if (syllabusId) {
+                formData.append('syllabusId', syllabusId);
+            } else {
+                if (formValues.courseId) formData.append('courseId', formValues.courseId);
+                if (formValues.batchId) formData.append('batchId', formValues.batchId);
+            }
             // One user goes as `userId`; several go as `userIds` (one entry each)
             const userIds = (formValues.userIds as string[] | undefined) || [];
             if (userIds.length === 1) formData.append('userId', userIds[0]);
             else userIds.forEach((userId) => formData.append('userIds', userId));
         }
         // Module / item: only what was chosen is sent; the item only goes with a module that has cards
-        // For a quiz module the item is the quiz picked, so itemId is the quiz's id
-        if (!isAgency) {
-            if (formValues.moduleId) formData.append('moduleId', formValues.moduleId);
-            if ((isSystem || formValues.moduleId) && moduleItems.itemType && formValues.itemId) formData.append('itemId', formValues.itemId);
-        }
+        // The module goes by its name (no moduleId / itemId)
+        if (!isAgency && formValues.moduleName) formData.append('moduleName', formValues.moduleName);
         if (isAgency) {
             Object.entries(folderFields).forEach(([name, value]) => formData.append(name, value));
         }
@@ -497,8 +525,8 @@ export const useNotificationManagement = () => {
             String(formValues.courseType || '') !== (selectedNotification.courseType || '') ||
             String(formValues.courseId || '') !== (selectedNotification.courseId || '') ||
             String(formValues.batchId || '') !== (selectedNotification.batchId || '') ||
-            String(formValues.moduleId || '') !== (selectedNotification.moduleId || '') ||
-            String(formValues.itemId || '') !== (selectedNotification.itemId || '') ||
+            String(formValues.syllabusId || '') !== (selectedNotification.syllabusId || '') ||
+            String(formValues.moduleName || '') !== (selectedNotification.moduleName || '') ||
             Boolean(formValues.sendPush) !== Boolean(selectedNotification.sendPush) ||
             [...(formValues.userIds || [])].sort().join(',') !== [...(selectedNotification.userIds ?? (selectedNotification.userId ? [selectedNotification.userId] : []))].sort().join(',') ||
             dayjsToISOString(formValues.pushScheduledAt) !== dayjsToISOString(selectedNotification.pushScheduledAt) ||
@@ -520,7 +548,8 @@ export const useNotificationManagement = () => {
             Boolean(formValues.courseType) ||
             Boolean(formValues.courseId) ||
             Boolean(formValues.batchId) ||
-            Boolean(formValues.moduleId) ||
+            Boolean(formValues.syllabusId) ||
+            Boolean(formValues.moduleName) ||
             Boolean(formValues.sendPush) ||
             (formValues.userIds || []).length > 0 ||
             Boolean(formValues.pushScheduledAt) ||
@@ -531,7 +560,6 @@ export const useNotificationManagement = () => {
 
     return {
         folderSelector,
-        moduleItems,
         typeFilter,
         handleTypeFilterChange,
         notificationsArray: displayNotifications,
@@ -572,6 +600,8 @@ export const useNotificationManagement = () => {
         courses,
         batches,
         batchesLoading,
+        syllabuses,
+        syllabusesLoading,
         // The batch's users once a batch is chosen, otherwise everyone
         users: formValues.batchId ? batchRecipients : users,
         usersLoading: usersLoading || recipientsLoading,

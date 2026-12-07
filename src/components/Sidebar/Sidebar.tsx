@@ -7,7 +7,7 @@ import GroupsIcon from "../../assets/Groups.svg";
 import report_Icon from "../../assets/report_Icon.svg";
 import industry_Icon from "../../assets/industry_Icon.svg";
 import schoolIcon from "../../assets/school_Icon.svg";
-import moduleIcon from "../../assets/manage_acc_Icon.svg";
+// import moduleIcon from "../../assets/manage_acc_Icon.svg";
 import settingsIcon from "../../assets/settings_Icon.svg";
 import { Tooltip } from "antd";
 
@@ -75,12 +75,12 @@ const MENU_ITEMS: MenuItem[] = [
     icon: industry_Icon,
     route: "/notification",
   },
-  {
-    id: "module",
-    label: "Modules",
-    icon: moduleIcon,
-    route: "/module",
-  },
+  // {
+  //   id: "module",
+  //   label: "Modules",
+  //   icon: moduleIcon,
+  //   route: "/module",
+  // },
   {
     id: "settings",
     label: "Settings",

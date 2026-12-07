@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import superSalesAPI from '../../services/LearningAPI';
-import type { QuizCategory } from './Constant';
+// NOTE: no longer used by the notification form (it now only picks a module name); kept for reference.
+
+export interface QuizCategory {
+    quizToView: 'Paid' | 'Free';
+    quizType: string;
+}
 
 export interface ModuleOption {
     id: string;

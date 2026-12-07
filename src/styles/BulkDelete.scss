@@ -3,12 +3,32 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 16px;
+  // Delete stays on the Add button's row (it used to wrap onto a line of its own, over the filters, on narrower screens)
+  flex-wrap: nowrap;
+  gap: 8px;
   margin-left: auto;
+  min-width: 0;
+
+  // Keeps "Add Notification" / "Add Quiz" on one line beside Delete
+  .page-title__button {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
 }
 
 // "N items selected · Clear · Delete", shown beside each list's Add button
+// Native buttons / inputs don't inherit the page font, so every bulk delete piece sets it
+.bulk-header-actions,
+.bulk-delete-bar,
+.bulk-delete-bar *,
+.bulk-select-checkbox,
+.course-select-all,
+.course-select-all *,
+.folder-structure__select-all,
+.folder-structure__select-all * {
+  font-family: var(--font-family);
+}
+
 .bulk-delete-bar {
   display: inline-flex;
   align-items: center;

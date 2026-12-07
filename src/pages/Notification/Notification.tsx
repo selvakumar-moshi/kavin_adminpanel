@@ -19,7 +19,7 @@ import NoDataFound from '../../components/NoDataFound/NoDataFound';
 import { useNotificationManagement } from './useNotification';
 import { BulkDeleteBar, useBulkDelete } from '../../components/BulkDelete';
 import { RichTextEditor } from '../../components/RichTextEditor';
-import { getNotificationTableColumns, NOTIFICATION_TYPE_FIELD, NOTIFICATION_INPUT_FIELDS, NOTIFICATION_DESCRIPTION_FIELD, NOTIFICATION_LINK_FIELDS, NOTIFICATION_DATE_FIELD, NOTIFICATION_COURSE_TYPE_FIELD, NOTIFICATION_COURSE_FIELD, NOTIFICATION_BATCH_FIELD, NOTIFICATION_MODULE_FIELD, NOTIFICATION_ITEM_FIELD, NOTIFICATION_USER_FIELD, NOTIFICATION_PUSH_DATE_FIELD, NOTIFICATION_PUSH_SCHEDULED_FIELD, NOTIFICATION_QUIZ_CATEGORY_FIELD, SEND_PUSH_LABEL, FLASH_NOTIFICATION_TYPE, JOB_NOTIFICATION_TYPE, AGENCY_NOTIFICATION_TYPE, SYSTEM_NOTIFICATION_TYPE, NOTIFICATION_TYPE_FILTER_FIELD, type NotificationRecord } from './Constant';
+import { getNotificationTableColumns, NOTIFICATION_TYPE_FIELD, NOTIFICATION_INPUT_FIELDS, NOTIFICATION_DESCRIPTION_FIELD, NOTIFICATION_LINK_FIELDS, NOTIFICATION_DATE_FIELD, NOTIFICATION_COURSE_TYPE_FIELD, NOTIFICATION_COURSE_FIELD, NOTIFICATION_SYLLABUS_FIELD, NOTIFICATION_BATCH_FIELD, NOTIFICATION_MODULE_FIELD, NOTIFICATION_MODULE_NAMES,NOTIFICATION_USER_FIELD, NOTIFICATION_PUSH_DATE_FIELD, NOTIFICATION_PUSH_SCHEDULED_FIELD, SEND_PUSH_LABEL, FLASH_NOTIFICATION_TYPE, JOB_NOTIFICATION_TYPE, AGENCY_NOTIFICATION_TYPE, SYSTEM_NOTIFICATION_TYPE, NOTIFICATION_TYPE_FILTER_FIELD, type NotificationRecord } from './Constant';
 import add_Icon from '../../assets/add_Icon.svg';
 import filter_Icon from '../../assets/filter_Icon.svg';
 
@@ -30,7 +30,6 @@ interface NotificationProps {
 const Notification = ({ pageTitle = 'Notifications' }: NotificationProps) => {
     const {
         folderSelector,
-        moduleItems,
         typeFilter,
         handleTypeFilterChange,
         notificationsArray,
@@ -66,6 +65,8 @@ const Notification = ({ pageTitle = 'Notifications' }: NotificationProps) => {
         courses,
         batches,
         batchesLoading,
+        syllabuses,
+        syllabusesLoading,
         users,
         usersLoading,
         fileList,
@@ -112,11 +113,14 @@ const Notification = ({ pageTitle = 'Notifications' }: NotificationProps) => {
     const showPushDates = !isAgency && !isSystem;
     // A Flash or System Notification has no file
     const showFile = formValues.notificationType !== FLASH_NOTIFICATION_TYPE && !isSystem;
-    // A module whose items are quizzes (and every System Notification) first asks which kind of quiz, then lists those
-    // quizzes; the quiz picked is sent as itemId
-    const isQuizModule = moduleItems.itemType === 'quiz';
+    // Paid adds the Syllabus dropdown; once a syllabus is picked the course / batch are hidden, and a picked course / batch
+    // locks the syllabus
+    const isPaid = formValues.courseType === 'Paid';
+    const hasSyllabus = isPaid && Boolean(formValues.syllabusId);
 
-    const baseColumns = withSortAndSearch(getNotificationTableColumns(), {
+    // A System Notification has no link or dates, so those columns are hidden while the list is filtered to that type
+    const hiddenColumnKeys = typeFilter === SYSTEM_NOTIFICATION_TYPE ? ['link', 'startDate', 'endDate'] : [];
+    const baseColumns = withSortAndSearch(getNotificationTableColumns().filter((column) => !hiddenColumnKeys.includes(String(column.key))), {
         sortState,
         onSort: handleSort,
         openSearchColumn,
@@ -256,20 +260,25 @@ const Notification = ({ pageTitle = 'Notifications' }: NotificationProps) => {
                             </div>
                         )}
                     </div>
-                    <InputFields
-                        fields={NOTIFICATION_INPUT_FIELDS}
-                        values={formValues}
-                        errors={formErrors}
-                        onChange={handleInputChange}
-                        disabled={loading}
-                    />
-                    <RichTextEditor
-                        {...NOTIFICATION_DESCRIPTION_FIELD}
-                        value={formValues.description || ''}
-                        error={formErrors.description}
-                        onChange={(value) => handleInputChange('description', value)}
-                        disabled={loading}
-                    />
+                    {/* An Agency Notification has no title or description */}
+                    {!isAgency && (
+                        <>
+                            <InputFields
+                                fields={NOTIFICATION_INPUT_FIELDS}
+                                values={formValues}
+                                errors={formErrors}
+                                onChange={handleInputChange}
+                                disabled={loading}
+                            />
+                            <RichTextEditor
+                                {...NOTIFICATION_DESCRIPTION_FIELD}
+                                value={formValues.description || ''}
+                                error={formErrors.description}
+                                onChange={(value) => handleInputChange('description', value)}
+                                disabled={loading}
+                            />
+                        </>
+                    )}
                     {showLink && (
                         <InputFields
                             fields={NOTIFICATION_LINK_FIELDS}
@@ -296,20 +305,31 @@ const Notification = ({ pageTitle = 'Notifications' }: NotificationProps) => {
                             <DropdownField
                                 fields={[
                                     { ...NOTIFICATION_COURSE_TYPE_FIELD, disabled: loading },
-                                    {
-                                        ...NOTIFICATION_COURSE_FIELD,
-                                        options: courses.map((course) => ({ value: course.id, label: course.courseName })),
-                                        disabled: loading,
-                                    },
-                                    {
-                                        ...NOTIFICATION_BATCH_FIELD,
-                                        options: batches.map((batch) => ({ value: batch.id, label: batch.title })),
-                                        loading: batchesLoading,
-                                        disabled: loading || !formValues.courseId,
-                                    },
+                                    // Paid only: a syllabus, or a course / batch, never both
+                                    ...(isPaid ? [{
+                                        ...NOTIFICATION_SYLLABUS_FIELD,
+                                        options: syllabuses.map((syllabus) => ({ value: syllabus.id, label: syllabus.title })),
+                                        loading: syllabusesLoading,
+                                        disabled: loading || Boolean(formValues.courseId || formValues.batchId),
+                                    }] : []),
+                                    // A picked syllabus hides the course / batch altogether
+                                    ...(hasSyllabus ? [] : [
+                                        {
+                                            ...NOTIFICATION_COURSE_FIELD,
+                                            options: courses.map((course) => ({ value: course.id, label: course.courseName })),
+                                            disabled: loading,
+                                        },
+                                        {
+                                            ...NOTIFICATION_BATCH_FIELD,
+                                            options: batches.map((batch) => ({ value: batch.id, label: batch.title })),
+                                            loading: batchesLoading,
+                                            disabled: loading || !formValues.courseId,
+                                        },
+                                    ]),
                                 ]}
                                 values={{
                                     courseType: formValues.courseType || '',
+                                    syllabusId: formValues.syllabusId || '',
                                     courseId: formValues.courseId || '',
                                     batchId: formValues.batchId || '',
                                 }}
@@ -352,39 +372,16 @@ const Notification = ({ pageTitle = 'Notifications' }: NotificationProps) => {
                             />
                         </>
                     )}
-                    {/* The app module the notification opens, and (for a module with cards) the item inside it */}
+                    {/* The app module the notification opens, picked by name from the fixed list (sent as moduleName) */}
                     {!isAgency && (
                         <DropdownField
-                            fields={[
-                                {
-                                    ...NOTIFICATION_MODULE_FIELD,
-                                    options: moduleItems.modules.map((module) => ({ value: module.id, label: module.moduleName })),
-                                    loading: moduleItems.modulesLoading,
-                                    disabled: loading,
-                                },
-                                // Which quizzes to list: Paid Competitive, Free Daily, ... (optional; none lists every quiz)
-                                ...(isQuizModule ? [{
-                                    ...NOTIFICATION_QUIZ_CATEGORY_FIELD,
-                                    disabled: loading,
-                                }] : []),
-                                ...(moduleItems.itemType ? [{
-                                    ...NOTIFICATION_ITEM_FIELD,
-                                    ...(isQuizModule ? { label: 'Quiz Name', placeholder: 'Search and select quiz' } : {}),
-                                    options: moduleItems.itemOptions,
-                                    loading: moduleItems.itemsLoading,
-                                    // A System Notification picks the quiz category first, then a quiz from that list
-                                    disabled: loading || (isSystem && !formValues.quizCategory),
-                                    // Searched on the server as the admin types, so the options are not filtered again here
-                                    filterOption: false,
-                                    onSearch: moduleItems.setItemSearch,
-                                }] : []),
-                            ]}
-                            values={{ moduleId: formValues.moduleId || '', quizCategory: formValues.quizCategory || '', itemId: formValues.itemId || '' }}
-                            onChange={(name, value) => {
-                                const single = Array.isArray(value) ? value[0] || '' : value;
-                                if (name === 'itemId') moduleItems.rememberItem(single);
-                                handleInputChange(name, single);
-                            }}
+                            fields={[{
+                                ...NOTIFICATION_MODULE_FIELD,
+                                options: NOTIFICATION_MODULE_NAMES.map((moduleName) => ({ value: moduleName, label: moduleName })),
+                                disabled: loading,
+                            }]}
+                            values={{ moduleName: formValues.moduleName || '' }}
+                            onChange={(name, value) => handleInputChange(name, Array.isArray(value) ? value[0] || '' : value)}
                         />
                     )}
                     {/* An Agency Notification belongs to a folder (and sub folder) */}
