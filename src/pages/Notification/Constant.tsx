@@ -156,12 +156,15 @@ export const NOTIFICATION_MODULE_FIELD = {
 
 // The module names offered in the dropdown, a fixed list kept here. Add / remove / rename them as needed.
 export const NOTIFICATION_MODULE_NAMES: string[] = [
-    'Competitive',
-    'Free Competitive',
-    'Jobs',
-    'School Books',
-    'Syllabus Wise',
-    'Current Affaris',
+    'SRB / DRB Cooperative Courses',
+    'TNPSC Courses',
+    'Other Competitive Exams',
+    'Free Competitive Exam Tests',
+    'Government / Private Jobs',
+    'School Book Revision',
+    'Previous Year Questions',
+    'Current Affairs',
+    'Syllabus Wise Tests',
 ];
 
 // Only for Paid: a syllabus wise plan (GET /SyllabusWise). Picking one rules out a course / batch, and the other way round.

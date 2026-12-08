@@ -46,6 +46,7 @@ const QuestionDetail = () => {
         batchError,
         quizType,
         isFolderQuiz,
+        courseBatchRequired,
         items,
         questionCount,
         titleError,
@@ -160,23 +161,20 @@ const QuestionDetail = () => {
                     {isFolderQuiz ? (
                         <PreviousYearQuizFields
                             {...folderSelector}
-                            // The folder and sub folders can't be changed once the quiz exists
-                            disabled={isSaving || isEditMode}
+                            // The folder and sub folders can be changed when editing too
+                            disabled={isSaving}
                             onFolderChange={folderSelector.handleFolderChange}
                             onLevelChange={folderSelector.handleLevelChange}
                         />
                     ) : (
                         <CompetitiveQuizFields
-                            isEditMode={isEditMode}
                             disabled={isSaving}
                             quizToView={quizToView}
                             hideQuizToView={isQuizToViewFixed}
                             quizToViewError={quizToViewError}
                             onQuizToViewChange={handleQuizToViewChange}
                             showCourseBatch={!isCourseLess}
-                            courseBatchRequired={!isEditMode}
-                            courseName={quizDetail?.courseName}
-                            batchName={quizDetail?.batchTitle}
+                            courseBatchRequired={courseBatchRequired}
                             courseId={courseId}
                             courseError={courseError}
                             batchError={batchError}

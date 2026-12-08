@@ -180,8 +180,8 @@ export const useQuestionDetailManagement = (onSaved?: () => void) => {
     const isFolderQuiz = usesFolderSelector(quizType);
     // Daily quizzes belong to no course / batch
     const isCourseLess = isCourseLessQuizType(quizType);
-    // Creating a competitive quiz (Paid or Free) needs a course and a batch
-    const courseBatchRequired = !isEditMode && !isFolderQuiz && !isCourseLess;
+    // A competitive quiz (Paid or Free) needs a course and a batch, when it is created and when they are changed on edit
+    const courseBatchRequired = !isFolderQuiz && !isCourseLess;
     const quizToView = isFolderQuiz ? FOLDER_QUIZ_TO_VIEW : fixedQuizToView ?? quizToViewInput;
     const isPaid = quizToView === PAID_QUIZ;
     const coursesArray = Array.isArray(CoursesData) ? (CoursesData as CourseRecord[]) : [];
@@ -895,11 +895,11 @@ export const useQuestionDetailManagement = (onSaved?: () => void) => {
         if (extraFields) Object.entries(extraFields).forEach(([name, value]) => formData.append(name, value));
         appendQuizAttempt(formData);
         appendNegativeMark(formData);
-        // Course / batch go with competitive quizzes, Paid and Free alike (the course can't change once the quiz exists);
-        // a Daily quiz has neither
+        // Course / batch go with competitive quizzes, Paid and Free alike, on create and on update (they can be changed when
+        // editing); a Daily quiz has neither
         if (!isCourseLess && !isFolderQuiz) {
             if (isPaid || batchId) formData.append('batchId', batchId);
-            if (!isEditMode && courseId) formData.append('courseId', courseId);
+            if (courseId) formData.append('courseId', courseId);
         }
 
         appendSourceFile(formData);
@@ -938,6 +938,7 @@ export const useQuestionDetailManagement = (onSaved?: () => void) => {
         isPaid,
         quizType,
         isFolderQuiz,
+        courseBatchRequired,
         items,
         questionCount: questions.length,
         titleError,

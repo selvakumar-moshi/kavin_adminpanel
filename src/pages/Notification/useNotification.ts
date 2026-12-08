@@ -228,7 +228,11 @@ export const useNotificationManagement = () => {
         loadUsers();
         loadSyllabuses();
         setSelectedNotification(null);
-        setFormValues({});
+        // The type starts as the one the list is filtered to (none for All); a System Notification ticks Send Push with it
+        const presetType = typeFilter === NOTIFICATION_TYPE_FILTER_ALL ? '' : typeFilter;
+        setFormValues(presetType
+            ? { notificationType: presetType, ...(presetType === SYSTEM_NOTIFICATION_TYPE ? { sendPush: true } : {}) }
+            : {});
         setFormErrors({});
         setFileList([]);
         setReplacingFile(false);

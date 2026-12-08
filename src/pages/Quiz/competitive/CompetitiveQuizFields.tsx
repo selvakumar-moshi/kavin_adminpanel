@@ -5,7 +5,6 @@ type Option = { value: string; label: string };
 type OnChange = (value: string | string[]) => void;
 
 export interface CompetitiveQuizFieldsProps {
-    isEditMode: boolean;
     disabled: boolean;
     // Quiz To View
     quizToView: string;
@@ -15,11 +14,8 @@ export interface CompetitiveQuizFieldsProps {
     onQuizToViewChange: OnChange;
     // Course and batch (competitive quizzes, Paid and Free; Daily quizzes have neither)
     showCourseBatch: boolean;
-    // Creating a quiz needs both
+    // A competitive quiz needs both
     courseBatchRequired: boolean;
-    courseName?: string;
-    /** Shown (read-only) when editing */
-    batchName?: string;
     courseId: string;
     courseError: string;
     batchError: string;
@@ -31,9 +27,9 @@ export interface CompetitiveQuizFieldsProps {
     onBatchChange: OnChange;
 }
 
-// Left-hand fields of a Competitive / Daily quiz (add and edit): Quiz To View, and for paid quizzes the course and batch
+// Left-hand fields of a Competitive / Daily quiz (add and edit): Quiz To View, and for competitive quizzes the course and
+// batch, which can be changed when editing too
 const CompetitiveQuizFields = ({
-    isEditMode,
     disabled,
     quizToView,
     hideQuizToView = false,
@@ -41,8 +37,6 @@ const CompetitiveQuizFields = ({
     onQuizToViewChange,
     showCourseBatch,
     courseBatchRequired,
-    courseName,
-    batchName,
     courseId,
     courseError,
     batchError,
@@ -75,50 +69,38 @@ const CompetitiveQuizFields = ({
         {/* Course and batch apply to competitive quizzes, Paid and Free */}
         {showCourseBatch && (
             <>
-                {isEditMode ? (
-                    <div className="question-detail-form__readonly-course">
-                        Course: <span>{courseName || '-'}</span>
-                    </div>
-                ) : (
-                    <DropdownField
-                        fields={[
-                            {
-                                name: 'courseId',
-                                label: 'Course',
-                                placeholder: 'Select course',
-                                required: courseBatchRequired,
-                                options: courseOptions,
-                            },
-                        ]}
-                        values={{ courseId }}
-                        errors={courseError ? { courseId: courseError } : {}}
-                        onChange={(_, value) => onCourseChange(value)}
-                    />
-                )}
+                <DropdownField
+                    fields={[
+                        {
+                            name: 'courseId',
+                            label: 'Course',
+                            placeholder: 'Select course',
+                            required: courseBatchRequired,
+                            options: courseOptions,
+                            disabled,
+                        },
+                    ]}
+                    values={{ courseId }}
+                    errors={courseError ? { courseId: courseError } : {}}
+                    onChange={(_, value) => onCourseChange(value)}
+                />
 
-                {/* Course and batch can't be changed once the quiz exists */}
-                {isEditMode ? (
-                    <div className="question-detail-form__readonly-course">
-                        Batch: <span>{batchName || batchOptions.find((option) => option.value === batchId)?.label || '-'}</span>
-                    </div>
-                ) : (
-                    <DropdownField
-                        fields={[
-                            {
-                                name: 'batchId',
-                                label: 'Batch',
-                                placeholder: 'Select batch',
-                                required: courseBatchRequired,
-                                options: batchOptions,
-                                loading: batchesLoading,
-                                disabled: disabled || !courseId,
-                            },
-                        ]}
-                        values={{ batchId }}
-                        errors={batchError ? { batchId: batchError } : {}}
-                        onChange={(_, value) => onBatchChange(value)}
-                    />
-                )}
+                <DropdownField
+                    fields={[
+                        {
+                            name: 'batchId',
+                            label: 'Batch',
+                            placeholder: 'Select batch',
+                            required: courseBatchRequired,
+                            options: batchOptions,
+                            loading: batchesLoading,
+                            disabled: disabled || !courseId,
+                        },
+                    ]}
+                    values={{ batchId }}
+                    errors={batchError ? { batchId: batchError } : {}}
+                    onChange={(_, value) => onBatchChange(value)}
+                />
             </>
         )}
     </>
