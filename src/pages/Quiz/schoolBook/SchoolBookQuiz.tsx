@@ -10,6 +10,7 @@ import SavingOverlay from '../../../components/SavingOverlay/SavingOverlay';
 import PreviousYearQuizFields from '../previousYear/PreviousYearQuizFields';
 import { useFolderSelector } from '../previousYear/useFolderSelectorHooks';
 import { useQuestionDetailManagement } from '../useQuestionDetailHooks';
+import { ModulePushFields } from '../../../components/ModulePushFields';
 import { QUIZ_TITLE_FIELD, QUIZ_ATTEMPT_FIELD, QUIZ_DESCRIPTION_FIELD, QUIZ_TYPE_SCHOOL, getQuizPageTitle } from '../Constant';
 
 // "Add School Quiz": the breadcrumb and the page title
@@ -65,6 +66,7 @@ const SchoolBookQuiz = ({ onCancel, onCreated }: SchoolBookQuizProps) => {
         handleImageRemove,
         applySmartOptionsPaste,
         submitSchoolBookQuiz,
+        modulePushFieldProps,
         toastMessages,
         hideToast,
     } = useQuestionDetailManagement(onCreated);
@@ -127,6 +129,8 @@ const SchoolBookQuiz = ({ onCancel, onCreated }: SchoolBookQuizProps) => {
                         onFolderChange={folderSelector.handleFolderChange}
                         onLevelChange={folderSelector.handleLevelChange}
                     />
+
+                    <ModulePushFields {...modulePushFieldProps} disabled={isSaving} />
 
                     {/* Questions in the Word file are read and filled into the editor on the right */}
                     <QuizDocumentUpload

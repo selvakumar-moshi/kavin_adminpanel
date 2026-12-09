@@ -12,6 +12,7 @@ import ActionIcons from '../../components/Table/ActionIcons';
 import Loader from '../../components/Loader/Loader';
 import ToastMessages from '../../components/ToastMessages';
 import { useStudyMaterialManagement } from './useStudyMaterialHooks';
+import { ModulePushFields } from '../../components/ModulePushFields';
 import { STUDY_MATERIAL_TEXT_FIELDS, MATERIAL_DESCRIPTION_FIELD, MATERIAL_TO_VIEW_OPTIONS, getStudyMaterialTableColumns, type StudyMaterialProps, type StudyMaterialRecord } from './Constants';
 import add_Icon from '../../assets/add_Icon.svg';
 import NoDataFound from '../../components/NoDataFound/NoDataFound';
@@ -35,6 +36,7 @@ const StudyMaterial: React.FC<StudyMaterialProps> = ({ searchTerm = '', appliedF
         formErrors,
         fileList,
         hasFormChanges,
+        modulePushFieldProps,
         getCourseName,
         sortState,
         openSearchColumn,
@@ -210,6 +212,7 @@ const StudyMaterial: React.FC<StudyMaterialProps> = ({ searchTerm = '', appliedF
                         errors={formErrors}
                         onChange={handleDropdownChange}
                     />
+                    <ModulePushFields {...modulePushFieldProps} disabled={loading} />
                     {selectedMaterial && fileList.length === 0 && !replacingFile ? (
                         <FileUploadDisplay
                             label="PDF File"

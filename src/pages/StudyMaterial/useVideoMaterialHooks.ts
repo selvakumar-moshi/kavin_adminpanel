@@ -8,6 +8,7 @@ import { getVideoMaterialTableColumns } from './Constants';
 import type { CourseRecord, BatchRecord } from '../Course/Constant';
 import { useClientSideTableSortSearch } from '../../components/Table/useColumnSortSearch';
 import { VIDEO_MATERIAL_VALIDATION_RULES } from '../../utils/validationUtils';
+import { useModulePush } from '../../components/ModulePushFields';
 
 export const useVideoMaterialManagement = (searchTerm = '', appliedFilters: Record<string, string> = {}, courseId = '') => {
     const dispatch = useDispatch();
@@ -21,6 +22,8 @@ export const useVideoMaterialManagement = (searchTerm = '', appliedFilters: Reco
     const [operationType, setOperationType] = useState<'create' | 'edit' | 'delete' | null>(null);
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
+    // Module (by name) + Send Push, sent on every create / update
+    const modulePush = useModulePush();
 
     const { VideoMaterialsData, CoursesData, BatchesData, apiStatus } = useSelector(
         (state: RootState) => state.learning
@@ -127,6 +130,7 @@ export const useVideoMaterialManagement = (searchTerm = '', appliedFilters: Reco
 
     const openCreateModal = () => {
         setSelectedVideo(null);
+        modulePush.reset();
         setFormValues({});
         setFormErrors({});
         setIsModalVisible(true);
@@ -134,6 +138,7 @@ export const useVideoMaterialManagement = (searchTerm = '', appliedFilters: Reco
 
     const openEditModal = (video: VideoMaterialRecord) => {
         setSelectedVideo(video);
+        modulePush.reset(video);
         setFormValues({
             title: video.title || '',
             description: video.description || '',
@@ -248,7 +253,8 @@ export const useVideoMaterialManagement = (searchTerm = '', appliedFilters: Reco
             (formValues.courseId || '') !== (selectedVideo.courseId || '') ||
             (formValues.batchId || '') !== (selectedVideo.batchId || '') ||
             (formValues.youtubeLink || '') !== (selectedVideo.youtubeLink || '') ||
-            (formValues.materialToView || '') !== (selectedVideo.materialToView || '')
+            (formValues.materialToView || '') !== (selectedVideo.materialToView || '') ||
+            modulePush.hasChanges(selectedVideo)
         )
         : (
             Boolean(formValues.title?.trim()) ||
@@ -256,7 +262,8 @@ export const useVideoMaterialManagement = (searchTerm = '', appliedFilters: Reco
             Boolean(formValues.courseId) ||
             Boolean(formValues.batchId) ||
             Boolean(formValues.youtubeLink?.trim()) ||
-            Boolean(formValues.materialToView)
+            Boolean(formValues.materialToView) ||
+            modulePush.hasChanges()
         );
 
     const handleSubmit = () => {
@@ -271,6 +278,7 @@ export const useVideoMaterialManagement = (searchTerm = '', appliedFilters: Reco
             batchId: formValues.batchId || '',
             youtubeLink: formValues.youtubeLink,
             materialToView: formValues.materialToView,
+            ...modulePush.payload,
         };
 
         if (selectedVideo) {
@@ -304,6 +312,7 @@ export const useVideoMaterialManagement = (searchTerm = '', appliedFilters: Reco
         formValues,
         formErrors,
         hasFormChanges,
+        modulePushFieldProps: modulePush.fieldProps,
         getCourseName,
 
         // Column sort & search

@@ -20,6 +20,9 @@ export interface LiveClassPayload {
     liveClassesType?: string;
     courseId?: string;
     batchId?: string;
+    // The app module it opens (by name) and whether saving it sends a push
+    moduleName?: string;
+    sendPush?: boolean;
 }
 
 // The app-wide settings: the links / contacts the mobile app shows and the info messages of its screens
@@ -85,6 +88,12 @@ const buildCourseFormData = (courseName: string, courseDescription: string, cour
 };
 
 const MULTIPART = { headers: { 'Content-Type': 'multipart/form-data' } };
+
+// The app module a record opens (by name) and whether saving it sends a push; added to the material / live class / quiz saves
+export interface ModulePushPayload {
+    moduleName: string;
+    sendPush: boolean;
+}
 
 // Optional image of a folder / sub folder: a new `file`, or `removeImage` to take the saved one away
 export interface FolderImageOptions {
@@ -312,12 +321,13 @@ class LearningAPI {
         });
     }
 
-    createVideoMaterial(title: string, description: string, courseId: string, batchId: string, youtubeLink: string, materialToView: string) {
-        return Super_Sales.post('/VideoMaterial', { title, description, courseId, batchId, youtubeLink, materialToView });
+    // `extra` adds moduleName / sendPush to the body
+    createVideoMaterial(title: string, description: string, courseId: string, batchId: string, youtubeLink: string, materialToView: string, extra?: ModulePushPayload) {
+        return Super_Sales.post('/VideoMaterial', { title, description, courseId, batchId, youtubeLink, materialToView, ...extra });
     }
 
-    updateVideoMaterial(id: string, title: string, description: string, courseId: string, batchId: string, youtubeLink: string, materialToView: string) {
-        return Super_Sales.put(`/VideoMaterial/${id}`, { title, description, courseId, batchId, youtubeLink, materialToView });
+    updateVideoMaterial(id: string, title: string, description: string, courseId: string, batchId: string, youtubeLink: string, materialToView: string, extra?: ModulePushPayload) {
+        return Super_Sales.put(`/VideoMaterial/${id}`, { title, description, courseId, batchId, youtubeLink, materialToView, ...extra });
     }
 
     deleteVideoMaterial(id: string) {

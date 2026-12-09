@@ -7,6 +7,9 @@ import { richTextToPlain } from '../../utils/richText';
 import type { ValidationRule } from '../../utils/validationUtils';
 
 export interface LiveClassRecord {
+    // The app module it opens (by name) and whether saving it sent a push
+    moduleName?: string | null;
+    sendPush?: boolean | null;
     id: string;
     title: string;
     description: string;

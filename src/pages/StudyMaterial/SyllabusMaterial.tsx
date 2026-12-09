@@ -13,6 +13,7 @@ import ToastMessages from '../../components/ToastMessages';
 import NoDataFound from '../../components/NoDataFound/NoDataFound';
 import PreviousYearQuizFields from '../Quiz/previousYear/PreviousYearQuizFields';
 import { useSyllabusMaterialManagement } from './useSyllabusMaterialHooks';
+import { ModulePushFields } from '../../components/ModulePushFields';
 import { SYLLABUS_MATERIAL_TEXT_FIELDS, MATERIAL_DESCRIPTION_FIELD, getSyllabusMaterialTableColumns, type SyllabusMaterialProps, type SyllabusMaterialRecord } from './Constants';
 import add_Icon from '../../assets/add_Icon.svg';
 import { BulkDeleteBar, useBulkDelete } from '../../components/BulkDelete';
@@ -40,6 +41,7 @@ const SyllabusMaterial: React.FC<SyllabusMaterialProps> = ({ searchTerm = '' }) 
         formErrors,
         fileList,
         hasFormChanges,
+        modulePushFieldProps,
         folderSelector,
         openCreateModal,
         openEditModal,
@@ -182,6 +184,7 @@ const SyllabusMaterial: React.FC<SyllabusMaterialProps> = ({ searchTerm = '' }) 
                         onFolderChange={folderSelector.handleFolderChange}
                         onLevelChange={folderSelector.handleLevelChange}
                     />
+                    <ModulePushFields {...modulePushFieldProps} disabled={isSaving} />
                     {selectedMaterial && fileList.length === 0 && !replacingFile ? (
                         <FileUploadDisplay
                             label="PDF File"

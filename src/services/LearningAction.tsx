@@ -336,11 +336,11 @@ export const getVideoMaterials = createAsyncThunk<any, { searchTerm?: string; co
   }
 );
 
-export const createVideoMaterial = createAsyncThunk<any, { title: string; description: string; courseId: string; batchId: string; youtubeLink: string; materialToView: string }>(
+export const createVideoMaterial = createAsyncThunk<any, { title: string; description: string; courseId: string; batchId: string; youtubeLink: string; materialToView: string; moduleName: string; sendPush: boolean }>(
     "courseManagement/createVideoMaterial",
-    async ({ title, description, courseId, batchId, youtubeLink, materialToView }, { rejectWithValue }) => {
+    async ({ title, description, courseId, batchId, youtubeLink, materialToView, moduleName, sendPush }, { rejectWithValue }) => {
       try {
-        const res = await learningAPI.createVideoMaterial(title, description, courseId, batchId, youtubeLink, materialToView);
+        const res = await learningAPI.createVideoMaterial(title, description, courseId, batchId, youtubeLink, materialToView, { moduleName, sendPush });
         return res?.data?.data || res?.data;
       } catch (error: any) {
         const errorMessage = error.response?.data?.message || error.message || "Failed to create Video Material";
@@ -349,11 +349,11 @@ export const createVideoMaterial = createAsyncThunk<any, { title: string; descri
   }
 );
 
-export const updateVideoMaterial = createAsyncThunk<any, { id: string; title: string; description: string; courseId: string; batchId: string; youtubeLink: string; materialToView: string }>(
+export const updateVideoMaterial = createAsyncThunk<any, { id: string; title: string; description: string; courseId: string; batchId: string; youtubeLink: string; materialToView: string; moduleName: string; sendPush: boolean }>(
     "courseManagement/updateVideoMaterial",
-    async ({ id, title, description, courseId, batchId, youtubeLink, materialToView }, { rejectWithValue }) => {
+    async ({ id, title, description, courseId, batchId, youtubeLink, materialToView, moduleName, sendPush }, { rejectWithValue }) => {
       try {
-        const res = await learningAPI.updateVideoMaterial(id, title, description, courseId, batchId, youtubeLink, materialToView);
+        const res = await learningAPI.updateVideoMaterial(id, title, description, courseId, batchId, youtubeLink, materialToView, { moduleName, sendPush });
         return res?.data?.data || res?.data;
       } catch (error: any) {
         const errorMessage = error.response?.data?.message || error.message || "Failed to update Video Material";

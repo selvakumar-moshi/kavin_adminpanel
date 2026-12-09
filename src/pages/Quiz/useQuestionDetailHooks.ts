@@ -10,6 +10,7 @@ import { savingOverlay, waitForPaint } from '../../components/SavingOverlay/Savi
 import { usesFolderSelector, isPassageGroup, isCourseLessQuizType, emptyQuestion, parsePastedOptionsList, QUESTION_OPTION_KEYS, IMAGE_FIELD_NAMES, IMAGE_URL_FIELD_NAMES, type QuizQuestion, type QuizQuestionImages, type QuizQuestionImageFiles, type QuizRecord } from './Constant';
 import type { CourseRecord, BatchRecord } from '../Course/Constant';
 import { QUIZ_VALIDATION_RULES, QUIZ_QUESTION_VALIDATION_RULES, type ValidationRule } from '../../utils/validationUtils';
+import { useModulePush } from '../../components/ModulePushFields';
 
 type QuestionErrors = Record<number, Partial<Record<keyof QuizQuestion, string>>>;
 
@@ -130,6 +131,8 @@ export const useQuestionDetailManagement = (onSaved?: () => void) => {
     const [negativeMark, setNegativeMark] = useState('');
     const [wrongAnswersPerDeduction, setWrongAnswersPerDeduction] = useState('');
     const [quizToViewError, setQuizToViewError] = useState('');
+    // Module (by name) + Send Push (ticked to start with), sent on every create / update
+    const modulePush = useModulePush();
     const [questionErrors, setQuestionErrors] = useState<QuestionErrors>({});
     const [passageErrors, setPassageErrors] = useState<Record<number, string>>({});
     const [isSaving, setIsSaving] = useState(false);
@@ -210,6 +213,7 @@ export const useQuestionDetailManagement = (onSaved?: () => void) => {
             setQuizAttempt(quizDetail.quizAttempt == null ? '' : String(quizDetail.quizAttempt));
             setNegativeMark(quizDetail.negativeMark == null ? '' : String(quizDetail.negativeMark));
             setWrongAnswersPerDeduction(quizDetail.wrongAnswersPerDeduction == null ? '' : String(quizDetail.wrongAnswersPerDeduction));
+            modulePush.reset(quizDetail);
             originalTitleRef.current = quizDetail.title || '';
             originalQuizToViewRef.current = quizDetail.quizToView || '';
             if (quizDetail.courseId) {
@@ -867,6 +871,7 @@ export const useQuestionDetailManagement = (onSaved?: () => void) => {
         formData.append('description', description);
         formData.append('quizToView', SCHOOL_QUIZ_TO_VIEW);
         formData.append('quizType', SCHOOL_QUIZ_TYPE);
+        modulePush.appendTo(formData);
         appendQuizAttempt(formData);
         appendNegativeMark(formData);
         Object.entries(fields).forEach(([name, value]) => formData.append(name, value));
@@ -893,6 +898,7 @@ export const useQuestionDetailManagement = (onSaved?: () => void) => {
         formData.append('quizToView', quizToView);
         formData.append('quizType', quizType);
         if (extraFields) Object.entries(extraFields).forEach(([name, value]) => formData.append(name, value));
+        modulePush.appendTo(formData);
         appendQuizAttempt(formData);
         appendNegativeMark(formData);
         // Course / batch go with competitive quizzes, Paid and Free alike, on create and on update (they can be changed when
@@ -939,6 +945,7 @@ export const useQuestionDetailManagement = (onSaved?: () => void) => {
         quizType,
         isFolderQuiz,
         courseBatchRequired,
+        modulePushFieldProps: modulePush.fieldProps,
         items,
         questionCount: questions.length,
         titleError,

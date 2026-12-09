@@ -40,6 +40,7 @@ import './styles/NoDataFound.scss';
 import './styles/Notification.scss';
 import './styles/Module.scss';
 import './styles/AppSettings.scss';
+import './styles/ModulePushFields.scss';
 import './styles/Checkbox.scss';
 import './styles/BulkDelete.scss';
 

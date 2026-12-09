@@ -17,6 +17,9 @@ export const MATERIAL_SEARCH_INPUT_FIELDS = [
 ];
 
 export interface StudyMaterialRecord {
+    // The app module it opens (by name) and whether saving it sent a push
+    moduleName?: string | null;
+    sendPush?: boolean | null;
     id: string;
     title: string;
     description: string;
@@ -123,6 +126,9 @@ export const getStudyMaterialTableColumns = (getCourseName: (courseId: string) =
 ];
 
 export interface VideoMaterialRecord {
+    // The app module it opens (by name) and whether saving it sent a push
+    moduleName?: string | null;
+    sendPush?: boolean | null;
     id: string;
     title: string;
     description: string;
@@ -254,6 +260,9 @@ export interface VideoMaterialProps {
 
 
 export interface SyllabusMaterialRecord {
+    // The app module it opens (by name) and whether saving it sent a push
+    moduleName?: string | null;
+    sendPush?: boolean | null;
     id: string;
     title: string;
     description: string;

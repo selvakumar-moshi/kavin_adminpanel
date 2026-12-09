@@ -13,6 +13,7 @@ import SavingOverlay from '../../components/SavingOverlay/SavingOverlay';
 import CompetitiveQuizFields from './competitive/CompetitiveQuizFields';
 import PreviousYearQuizFields from './previousYear/PreviousYearQuizFields';
 import { useQuestionDetailManagement } from './useQuestionDetailHooks';
+import { ModulePushFields } from '../../components/ModulePushFields';
 import { useFolderSelector } from './previousYear/useFolderSelectorHooks';
 import { QUIZ_TITLE_FIELD, QUIZ_ATTEMPT_FIELD, QUIZ_DESCRIPTION_FIELD, getQuizPageTitle } from './Constant';
 
@@ -47,6 +48,7 @@ const QuestionDetail = () => {
         quizType,
         isFolderQuiz,
         courseBatchRequired,
+        modulePushFieldProps,
         items,
         questionCount,
         titleError,
@@ -186,6 +188,8 @@ const QuestionDetail = () => {
                             onBatchChange={handleBatchChange}
                         />
                     )}
+
+                    <ModulePushFields {...modulePushFieldProps} disabled={isSaving} />
 
                     {/* Optional: questions are read from the uploaded file and filled in on the right */}
                     <QuizDocumentUpload

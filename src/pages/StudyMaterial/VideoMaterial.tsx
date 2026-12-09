@@ -8,6 +8,7 @@ import DropdownField from '../../components/DropdownField/DropdownField';
 import ActionIcons from '../../components/Table/ActionIcons';
 import ToastMessages from '../../components/ToastMessages';
 import { useVideoMaterialManagement } from './useVideoMaterialHooks';
+import { ModulePushFields } from '../../components/ModulePushFields';
 import { VIDEO_MATERIAL_TEXT_FIELDS, VIDEO_MATERIAL_LINK_FIELDS, MATERIAL_DESCRIPTION_FIELD, MATERIAL_TO_VIEW_OPTIONS, getVideoMaterialTableColumns, type VideoMaterialProps, type VideoMaterialRecord } from './Constants';
 import add_Icon from '../../assets/add_Icon.svg'
 import NoDataFound from '../../components/NoDataFound/NoDataFound';
@@ -31,6 +32,7 @@ const VideoMaterial: React.FC<VideoMaterialProps> = ({ searchTerm = '', appliedF
         formValues,
         formErrors,
         hasFormChanges,
+        modulePushFieldProps,
         getCourseName,
         sortState,
         openSearchColumn,
@@ -204,6 +206,7 @@ const VideoMaterial: React.FC<VideoMaterialProps> = ({ searchTerm = '', appliedF
                         errors={formErrors}
                         onChange={handleDropdownChange}
                     />
+                    <ModulePushFields {...modulePushFieldProps} disabled={loading} />
                 </div>
             </PopupModal>
 

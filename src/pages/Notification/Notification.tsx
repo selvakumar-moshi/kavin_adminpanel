@@ -19,7 +19,7 @@ import NoDataFound from '../../components/NoDataFound/NoDataFound';
 import { useNotificationManagement } from './useNotification';
 import { BulkDeleteBar, useBulkDelete } from '../../components/BulkDelete';
 import { RichTextEditor } from '../../components/RichTextEditor';
-import { getNotificationTableColumns, NOTIFICATION_TYPE_FIELD, NOTIFICATION_INPUT_FIELDS, NOTIFICATION_DESCRIPTION_FIELD, NOTIFICATION_LINK_FIELDS, NOTIFICATION_DATE_FIELD, NOTIFICATION_COURSE_TYPE_FIELD, NOTIFICATION_COURSE_FIELD, NOTIFICATION_SYLLABUS_FIELD, NOTIFICATION_BATCH_FIELD, NOTIFICATION_MODULE_FIELD, NOTIFICATION_MODULE_NAMES,NOTIFICATION_USER_FIELD, NOTIFICATION_PUSH_DATE_FIELD, NOTIFICATION_PUSH_SCHEDULED_FIELD, SEND_PUSH_LABEL, FLASH_NOTIFICATION_TYPE, JOB_NOTIFICATION_TYPE, AGENCY_NOTIFICATION_TYPE, SYSTEM_NOTIFICATION_TYPE, NOTIFICATION_TYPE_FILTER_FIELD, type NotificationRecord } from './Constant';
+import { getNotificationTableColumns, NOTIFICATION_TYPE_FIELD, NOTIFICATION_INPUT_FIELDS, NOTIFICATION_DESCRIPTION_FIELD, NOTIFICATION_LINK_FIELDS, NOTIFICATION_DATE_FIELD, NOTIFICATION_COURSE_TYPE_FIELD, NOTIFICATION_COURSE_FIELD, NOTIFICATION_SYLLABUS_FIELD, NOTIFICATION_BATCH_FIELD, NOTIFICATION_MODULE_FIELD, NOTIFICATION_MODULE_OPTIONS, NOTIFICATION_USER_FIELD, NOTIFICATION_PUSH_DATE_FIELD, NOTIFICATION_PUSH_SCHEDULED_FIELD, SEND_PUSH_LABEL, FLASH_NOTIFICATION_TYPE, JOB_NOTIFICATION_TYPE, AGENCY_NOTIFICATION_TYPE, SYSTEM_NOTIFICATION_TYPE, NOTIFICATION_TYPE_FILTER_FIELD, type NotificationRecord } from './Constant';
 import add_Icon from '../../assets/add_Icon.svg';
 import filter_Icon from '../../assets/filter_Icon.svg';
 
@@ -377,7 +377,7 @@ const Notification = ({ pageTitle = 'Notifications' }: NotificationProps) => {
                         <DropdownField
                             fields={[{
                                 ...NOTIFICATION_MODULE_FIELD,
-                                options: NOTIFICATION_MODULE_NAMES.map((moduleName) => ({ value: moduleName, label: moduleName })),
+                                options: NOTIFICATION_MODULE_OPTIONS,
                                 disabled: loading,
                             }]}
                             values={{ moduleName: formValues.moduleName || '' }}

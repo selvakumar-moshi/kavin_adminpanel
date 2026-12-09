@@ -3,6 +3,7 @@ import { formatDate } from '../../utils/dateUtils';
 import dayjs from 'dayjs';
 import { renderTruncatedCellWithTooltip } from '../../utils/tableCellRender';
 import { richTextToPlain } from '../../utils/richText';
+import { APP_MODULE_OPTIONS } from '../../utils/appModules';
 
 export interface NotificationRecord {
     id: string;
@@ -155,17 +156,8 @@ export const NOTIFICATION_MODULE_FIELD = {
 };
 
 // The module names offered in the dropdown, a fixed list kept here. Add / remove / rename them as needed.
-export const NOTIFICATION_MODULE_NAMES: string[] = [
-    'SRB / DRB Cooperative Courses',
-    'TNPSC Courses',
-    'Other Competitive Exams',
-    'Free Competitive Exam Tests',
-    'Government / Private Jobs',
-    'School Book Revision',
-    'Previous Year Questions',
-    'Current Affairs',
-    'Syllabus Wise Tests',
-];
+// The list itself lives in utils/appModules (shared with the material / live class / quiz forms)
+export const NOTIFICATION_MODULE_OPTIONS = APP_MODULE_OPTIONS;
 
 // Only for Paid: a syllabus wise plan (GET /SyllabusWise). Picking one rules out a course / batch, and the other way round.
 export const NOTIFICATION_SYLLABUS_FIELD = {

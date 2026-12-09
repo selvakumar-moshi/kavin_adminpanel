@@ -3,6 +3,7 @@ import { useToastMessages } from '../ToastMessages/useToastMessages';
 import { useClientSideTableSortSearch, searchAcrossFields } from '../Table/useColumnSortSearch';
 import superSalesAPI from '../../services/LearningAPI';
 import { useCourseBatchOptions } from '../../utils/useCourseBatchOptions';
+import { useModulePush } from '../ModulePushFields';
 import {
     getLiveClassTableColumns,
     withPlainDescription,
@@ -40,6 +41,8 @@ export const useLiveClasses = () => {
     const [selectedRecord, setSelectedRecord] = useState<LiveClassRecord | null>(null);
     const [formValues, setFormValues] = useState<Record<string, string>>({});
     const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+    // Module (by name) + Send Push, sent on every create / update
+    const modulePush = useModulePush();
 
     // Course / batch dropdowns of the form
     const { courses, batches, batchesLoading, loadBatches } = useCourseBatchOptions(showError);
@@ -162,6 +165,7 @@ export const useLiveClasses = () => {
     const openCreateModal = () => {
         loadBatches('');
         setSelectedRecord(null);
+        modulePush.reset();
         setFormValues({});
         setFormErrors({});
         setIsModalVisible(true);
@@ -188,6 +192,7 @@ export const useLiveClasses = () => {
             };
             loadBatches(values.courseId);
             setSelectedRecord({ ...liveClass, ...values });
+            modulePush.reset(liveClass);
             setFormValues(values);
             setFormErrors({});
             setIsModalVisible(true);
@@ -224,6 +229,7 @@ export const useLiveClasses = () => {
             ...(formValues.liveClassesType ? { liveClassesType: formValues.liveClassesType } : {}),
             ...(formValues.courseId ? { courseId: formValues.courseId } : {}),
             ...(formValues.batchId ? { batchId: formValues.batchId } : {}),
+            ...modulePush.payload,
         };
 
         setIsSaving(true);
@@ -273,9 +279,10 @@ export const useLiveClasses = () => {
             (formValues.googleMeetLink || '') !== (selectedRecord.googleMeetLink || '') ||
             (formValues.liveClassesType || '') !== (selectedRecord.liveClassesType || '') ||
             (formValues.courseId || '') !== (selectedRecord.courseId || '') ||
-            (formValues.batchId || '') !== (selectedRecord.batchId || '')
+            (formValues.batchId || '') !== (selectedRecord.batchId || '') ||
+            modulePush.hasChanges(selectedRecord)
         )
-        : Object.values(formValues).some((value) => Boolean((value || '').trim()));
+        : Object.values(formValues).some((value) => Boolean((value || '').trim())) || modulePush.hasChanges();
 
     return {
         records: pagedRecords,
@@ -307,6 +314,7 @@ export const useLiveClasses = () => {
         batches,
         batchesLoading,
         hasFormChanges,
+        modulePushFieldProps: modulePush.fieldProps,
         openCreateModal,
         openEditModal,
         closeModal,

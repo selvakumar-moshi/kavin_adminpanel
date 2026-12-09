@@ -16,6 +16,7 @@ import ToastMessages from '../ToastMessages';
 import PageTitle from '../PageTitle';
 import NoDataFound from '../NoDataFound/NoDataFound';
 import { useLiveClasses } from './useLiveClasses';
+import { ModulePushFields } from '../ModulePushFields';
 import {
     getLiveClassTableColumns,
     toDateValue,
@@ -70,6 +71,7 @@ const LiveClasses = ({ pageTitle, tabs }: LiveClassesProps) => {
         batches,
         batchesLoading,
         hasFormChanges,
+        modulePushFieldProps,
         openCreateModal,
         openEditModal,
         closeModal,
@@ -291,6 +293,7 @@ const LiveClasses = ({ pageTitle, tabs }: LiveClassesProps) => {
                         errors={formErrors.status ? { status: formErrors.status } : {}}
                         onChange={(_, value) => handleInputChange('status', value)}
                     />
+                    <ModulePushFields {...modulePushFieldProps} disabled={isSaving} />
                 </div>
             </PopupModal>
 

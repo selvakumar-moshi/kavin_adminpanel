@@ -4,6 +4,7 @@ import { useToastMessages } from '../../components/ToastMessages/useToastMessage
 import { useClientSideTableSortSearch } from '../../components/Table/useColumnSortSearch';
 import { useFolderSelector } from '../Quiz/previousYear/useFolderSelectorHooks';
 import superSalesAPI from '../../services/LearningAPI';
+import { useModulePush } from '../../components/ModulePushFields';
 import { getSyllabusMaterialTableColumns, type SyllabusMaterialRecord } from './Constants';
 
 const errorText = (error: any, fallback: string) => error?.response?.data?.message || error?.message || fallback;
@@ -25,6 +26,8 @@ export const useSyllabusMaterialManagement = (searchTerm = '') => {
     const [formValues, setFormValues] = useState<Record<string, string>>({});
     const [formErrors, setFormErrors] = useState<Record<string, string>>({});
     const [fileList, setFileList] = useState<UploadFile[]>([]);
+    // Module (by name) + Send Push, sent on every create / update
+    const modulePush = useModulePush();
 
     // Folder -> Sub Folder -> nested sub folders, the same selector the folder based quizzes use. It only loads while the
     // form is open, and starts from the saved folder / sub folder when editing.
@@ -125,6 +128,7 @@ export const useSyllabusMaterialManagement = (searchTerm = '') => {
     const openCreateModal = () => {
         setSelectedMaterial(null);
         resetForm();
+        modulePush.reset();
         // Clears the folder chosen the last time the form was open
         folderSelector.handleFolderChange('');
         setIsModalVisible(true);
@@ -132,6 +136,7 @@ export const useSyllabusMaterialManagement = (searchTerm = '') => {
 
     const openEditModal = (material: SyllabusMaterialRecord) => {
         setSelectedMaterial(material);
+        modulePush.reset(material);
         setFormValues({ title: material.title || '', description: material.description || '' });
         setFormErrors({});
         setFileList([]);
@@ -169,6 +174,7 @@ export const useSyllabusMaterialManagement = (searchTerm = '') => {
         formData.append('title', formValues.title.trim());
         formData.append('description', (formValues.description || '').trim());
         Object.entries(folderFields).forEach(([name, value]) => formData.append(name, value));
+        modulePush.appendTo(formData);
         const file = fileList[0]?.originFileObj;
         if (file) formData.append('file', file);
 
@@ -213,13 +219,15 @@ export const useSyllabusMaterialManagement = (searchTerm = '') => {
             (formValues.description || '') !== (selectedMaterial.description || '') ||
             folderSelector.folderId !== (selectedMaterial.folderId || '') ||
             (Boolean(deepestLevel) && deepestLevel.value !== (selectedMaterial.subFolderId || '')) ||
-            fileList.length > 0
+            fileList.length > 0 ||
+            modulePush.hasChanges(selectedMaterial)
         )
         : (
             Boolean(formValues.title?.trim()) ||
             Boolean(formValues.description?.trim()) ||
             Boolean(folderSelector.folderId) ||
-            fileList.length > 0
+            fileList.length > 0 ||
+            modulePush.hasChanges()
         );
 
     return {
@@ -246,6 +254,7 @@ export const useSyllabusMaterialManagement = (searchTerm = '') => {
         formErrors,
         fileList,
         hasFormChanges,
+        modulePushFieldProps: modulePush.fieldProps,
         folderSelector,
         openCreateModal,
         openEditModal,

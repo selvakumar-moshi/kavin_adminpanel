@@ -112,7 +112,7 @@ const AppSettings = () => {
                     {/* Left: the social links. Right: the contact details with the info messages under them */}
                     <div className="app-settings__column">
                         {renderSection(<ShareAltOutlined />, 'Social Media Links', 'Links the app shows for your channels and communities.', APP_SETTINGS_LINK_FIELDS)}
-                        {renderSection(<BarChartOutlined />, 'App Highlights', 'Counts shown in the app (the grey ones are worked out by the server) and its home banner.', APP_SETTINGS_STATS_FIELDS, false, readonlyStatTiles, bannerUpload)}
+                        {renderSection(<BarChartOutlined />, 'App Highlights', 'Counts shown in the app and its home banner.', APP_SETTINGS_STATS_FIELDS, false, readonlyStatTiles, bannerUpload)}
                     </div>
                     <div className="app-settings__column">
                         {renderSection(<ContactsOutlined />, 'Contact Information', 'How users reach support.', APP_SETTINGS_CONTACT_FIELDS)}

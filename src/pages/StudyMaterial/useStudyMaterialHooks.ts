@@ -9,6 +9,7 @@ import { getStudyMaterialTableColumns } from './Constants';
 import type { CourseRecord, BatchRecord } from '../Course/Constant';
 import { useClientSideTableSortSearch } from '../../components/Table/useColumnSortSearch';
 import { STUDY_MATERIAL_VALIDATION_RULES } from '../../utils/validationUtils';
+import { useModulePush } from '../../components/ModulePushFields';
 
 export const useStudyMaterialManagement = (searchTerm = '', appliedFilters: Record<string, string> = {}, courseId = '') => {
     const dispatch = useDispatch();
@@ -23,6 +24,8 @@ export const useStudyMaterialManagement = (searchTerm = '', appliedFilters: Reco
     const [operationType, setOperationType] = useState<'create' | 'edit' | 'delete' | null>(null);
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
+    // Module (by name) + Send Push, sent on every create / update
+    const modulePush = useModulePush();
 
     const { StudyMaterialsData, CoursesData, BatchesData, apiStatus } = useSelector(
         (state: RootState) => state.learning
@@ -130,6 +133,7 @@ export const useStudyMaterialManagement = (searchTerm = '', appliedFilters: Reco
 
     const openCreateModal = () => {
         setSelectedMaterial(null);
+        modulePush.reset();
         setFormValues({});
         setFormErrors({});
         setFileList([]);
@@ -138,6 +142,7 @@ export const useStudyMaterialManagement = (searchTerm = '', appliedFilters: Reco
 
     const openEditModal = (material: StudyMaterialRecord) => {
         setSelectedMaterial(material);
+        modulePush.reset(material);
         setFormValues({
             title: material.title || '',
             description: material.description || '',
@@ -268,7 +273,8 @@ export const useStudyMaterialManagement = (searchTerm = '', appliedFilters: Reco
             (formValues.courseId || '') !== (selectedMaterial.courseId || '') ||
             (formValues.batchId || '') !== (selectedMaterial.batchId || '') ||
             (formValues.materialToView || '') !== (selectedMaterial.materialToView || '') ||
-            fileList.length > 0
+            fileList.length > 0 ||
+            modulePush.hasChanges(selectedMaterial)
         )
         : (
             Boolean(formValues.title?.trim()) ||
@@ -276,7 +282,8 @@ export const useStudyMaterialManagement = (searchTerm = '', appliedFilters: Reco
             Boolean(formValues.courseId) ||
             Boolean(formValues.batchId) ||
             Boolean(formValues.materialToView) ||
-            fileList.length > 0
+            fileList.length > 0 ||
+            modulePush.hasChanges()
         );
 
     const handleSubmit = () => {
@@ -290,6 +297,7 @@ export const useStudyMaterialManagement = (searchTerm = '', appliedFilters: Reco
         formData.append('description', formValues.description || '');
         formData.append('batchId', formValues.batchId || '');
         formData.append('materialToView', formValues.materialToView);
+        modulePush.appendTo(formData);
 
         const file = fileList[0]?.originFileObj;
         if (file) {
@@ -328,6 +336,7 @@ export const useStudyMaterialManagement = (searchTerm = '', appliedFilters: Reco
         formErrors,
         fileList,
         hasFormChanges,
+        modulePushFieldProps: modulePush.fieldProps,
         getCourseName,
 
         // Column sort & search

@@ -1,0 +1,8 @@
+// Module dropdown + Send Push box at the end of the material / live class / quiz forms
+.module-push-fields {
+  font-family: var(--font-family);
+
+  &__push {
+    margin: 4px 0 12px;
+  }
+}
