@@ -50,7 +50,8 @@ export const APP_SETTINGS_STATS_FIELDS = [
 // Read-only counts the server works out; shown, never sent
 export const APP_SETTINGS_READONLY_STATS = [
     { key: 'totalStudents', label: 'Total Students' },
-    { key: 'totalQuestions', label: 'Total Questions' },
+    // The server only counts these quiz categories, so the tile says which ones
+    { key: 'totalQuestions', label: 'Total Questions', note: 'School Book · Previous Year · Current Affairs' },
     { key: 'averageRating', label: 'Average Rating' },
     { key: 'totalRatings', label: 'Total Ratings' },
 ] as const;

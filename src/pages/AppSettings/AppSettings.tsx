@@ -70,6 +70,7 @@ const AppSettings = () => {
                         {stat.key === 'averageRating' ? readonlyStats[stat.key].toFixed(1) : readonlyStats[stat.key].toLocaleString()}
                     </span>
                     <span className="app-settings__stat-label">{stat.label}</span>
+                    {'note' in stat && <span className="app-settings__stat-note">{stat.note}</span>}
                 </div>
             ))}
         </div>
