@@ -38,7 +38,51 @@ export interface AppSettingsPayload {
         batch: string;
         quiz: string;
     };
+    // Editable: the passed students count the app shows
+    totalPassed: number;
 }
+
+// What GET /AppSettings returns: the editable settings, the banner, and counts the server works out (read-only here)
+export interface AppSettingsResponse extends AppSettingsPayload {
+    bannerUrl?: string | null;
+    totalStudents?: number;
+    totalQuestions?: number;
+    averageRating?: number;
+    totalRatings?: number;
+}
+
+// The banner on a save: a new image (`bannerImage`), or `removeBanner` to take the saved one away
+export interface AppSettingsBannerOptions {
+    file?: File;
+    remove?: boolean;
+}
+
+// The settings go as multipart form fields; the nested info messages use dot notation (infoMessages.login ...)
+const buildAppSettingsFormData = (payload: AppSettingsPayload, banner?: AppSettingsBannerOptions) => {
+    const formData = new FormData();
+    const { infoMessages, ...fields } = payload;
+    Object.entries(fields).forEach(([name, value]) => formData.append(name, String(value ?? '')));
+    Object.entries(infoMessages).forEach(([name, value]) => formData.append(`infoMessages.${name}`, value ?? ''));
+    if (banner?.file) formData.append('bannerImage', banner.file);
+    if (banner?.remove) formData.append('removeBanner', 'true');
+    return formData;
+};
+
+// A course on create / update: its fields, plus an optional new `image` or `removeImage` to take the saved one away
+export interface CourseSaveOptions {
+    image?: File;
+    removeImage?: boolean;
+}
+
+const buildCourseFormData = (courseName: string, courseDescription: string, courseAmount: number, options?: CourseSaveOptions) => {
+    const formData = new FormData();
+    formData.append('courseName', courseName);
+    formData.append('courseDescription', courseDescription);
+    formData.append('courseAmount', String(courseAmount));
+    if (options?.image) formData.append('image', options.image);
+    if (options?.removeImage) formData.append('removeImage', 'true');
+    return formData;
+};
 
 const MULTIPART = { headers: { 'Content-Type': 'multipart/form-data' } };
 
@@ -97,12 +141,13 @@ class LearningAPI {
         return Super_Sales.get('/AppSettings');
     }
 
-    createAppSettings(payload: AppSettingsPayload) {
-        return Super_Sales.post('/AppSettings', payload);
+    // Multipart: the settings, and optionally a new banner image (`bannerImage`) or `removeBanner`
+    createAppSettings(payload: AppSettingsPayload, banner?: AppSettingsBannerOptions) {
+        return Super_Sales.post('/AppSettings', buildAppSettingsFormData(payload, banner), MULTIPART);
     }
 
-    updateAppSettings(payload: AppSettingsPayload) {
-        return Super_Sales.put('/AppSettings', payload);
+    updateAppSettings(payload: AppSettingsPayload, banner?: AppSettingsBannerOptions) {
+        return Super_Sales.put('/AppSettings', buildAppSettingsFormData(payload, banner), MULTIPART);
     }
 
     getNotificationRecipients(batchId: string) {
@@ -151,12 +196,13 @@ class LearningAPI {
         return Super_Sales.get(`/Course/${id}`);
     }
 
-    createCourse(courseName: string, courseDescription: string, courseAmount: number) {
-        return Super_Sales.post('/Course', { courseName, courseDescription, courseAmount });
+    // Multipart: courseName, courseDescription, courseAmount, and optionally `image` (a new picture) or `removeImage`
+    createCourse(courseName: string, courseDescription: string, courseAmount: number, options?: CourseSaveOptions) {
+        return Super_Sales.post('/Course', buildCourseFormData(courseName, courseDescription, courseAmount, options), MULTIPART);
     }
 
-    updateCourse(id: string, courseName: string, courseDescription: string, courseAmount: number) {
-        return Super_Sales.put(`/Course/${id}`, { courseName, courseDescription, courseAmount });
+    updateCourse(id: string, courseName: string, courseDescription: string, courseAmount: number, options?: CourseSaveOptions) {
+        return Super_Sales.put(`/Course/${id}`, buildCourseFormData(courseName, courseDescription, courseAmount, options), MULTIPART);
     }
 
     deleteCourse(id: string) {

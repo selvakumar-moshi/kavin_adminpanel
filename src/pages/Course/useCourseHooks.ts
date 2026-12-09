@@ -6,6 +6,7 @@ import type { RootState } from '../../services/Store';
 import { getCourses, createCourse, updateCourse, deleteCourse } from '../../services/LearningAction';
 import { COURSE_TYPE_ALL, type CourseRecord } from './Constant';
 import { COURSE_VALIDATION_RULES } from '../../utils/validationUtils';
+import { useCourseImage } from './useCourseImage';
 
 export const useCourseManagement = () => {
     const dispatch = useDispatch();
@@ -21,6 +22,8 @@ export const useCourseManagement = () => {
     const [operationType, setOperationType] = useState<'create' | 'edit' | 'delete' | null>(null);
     // Which courses the list shows (All / Paid / Free); changing it reloads the list from the API
     const [courseType, setCourseType] = useState(COURSE_TYPE_ALL);
+    // The optional course picture (the saved one only exists when editing)
+    const courseImage = useCourseImage(selectedCourse?.imageUrl);
 
     const { CoursesData, apiStatus } = useSelector(
         (state: RootState) => state.learning
@@ -53,6 +56,7 @@ export const useCourseManagement = () => {
             }
             setFormValues({});
             setFormErrors({});
+            courseImage.reset();
             setSelectedCourse(null);
             setOperationType(null);
             dispatch(getCourses({ courseType }) as any);
@@ -70,8 +74,10 @@ export const useCourseManagement = () => {
     };
 
     const openCreateModal = () => {
+        setSelectedCourse(null);
         setFormValues({});
         setFormErrors({});
+        courseImage.reset();
         setIsCreateModalVisible(true);
     };
 
@@ -79,6 +85,7 @@ export const useCourseManagement = () => {
         setIsCreateModalVisible(false);
         setFormValues({});
         setFormErrors({});
+        courseImage.reset();
     };
 
     const openEditModal = (course: CourseRecord) => {
@@ -89,6 +96,7 @@ export const useCourseManagement = () => {
             courseAmount: course.courseAmount !== undefined ? String(course.courseAmount) : '',
         });
         setFormErrors({});
+        courseImage.reset();
         setIsEditModalVisible(true);
     };
 
@@ -96,6 +104,7 @@ export const useCourseManagement = () => {
         setIsEditModalVisible(false);
         setFormValues({});
         setFormErrors({});
+        courseImage.reset();
         setSelectedCourse(null);
     };
 
@@ -172,6 +181,7 @@ export const useCourseManagement = () => {
             courseName: formValues.courseName,
             courseDescription: formValues.courseDescription || '',
             courseAmount: Number(formValues.courseAmount),
+            image: courseImage.file,
         }) as any);
     };
 
@@ -188,6 +198,8 @@ export const useCourseManagement = () => {
             courseName: formValues.courseName,
             courseDescription: formValues.courseDescription || '',
             courseAmount: Number(formValues.courseAmount),
+            image: courseImage.file,
+            removeImage: courseImage.removeImage,
         }) as any);
     };
 
@@ -206,12 +218,14 @@ export const useCourseManagement = () => {
         ? (
             formValues.courseName !== (selectedCourse.courseName || '') ||
             formValues.courseDescription !== (selectedCourse.courseDescription || '') ||
-            formValues.courseAmount !== (selectedCourse.courseAmount !== undefined ? String(selectedCourse.courseAmount) : '')
+            formValues.courseAmount !== (selectedCourse.courseAmount !== undefined ? String(selectedCourse.courseAmount) : '') ||
+            courseImage.changed
         )
         : (
             Boolean(formValues.courseName?.trim()) ||
             Boolean(formValues.courseDescription?.trim()) ||
-            Boolean(formValues.courseAmount?.trim())
+            Boolean(formValues.courseAmount?.trim()) ||
+            courseImage.changed
         );
 
     return {
@@ -227,6 +241,7 @@ export const useCourseManagement = () => {
         formErrors,
         isSaving: loading,
         hasFormChanges,
+        courseImageProps: courseImage.props,
         openCreateModal,
         closeCreateModal,
         openEditModal,

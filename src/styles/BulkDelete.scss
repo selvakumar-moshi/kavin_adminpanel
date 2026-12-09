@@ -107,6 +107,11 @@
     position: absolute;
     top: 14px;
     right: 14px;
+    z-index: 1;
+    // A light backing so the box stays visible over a course picture
+    padding: 3px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.9);
   }
 
   &--selected {

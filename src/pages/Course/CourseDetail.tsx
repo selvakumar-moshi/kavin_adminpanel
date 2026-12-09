@@ -30,6 +30,7 @@ const CourseDetail = () => {
         formValues,
         formErrors,
         hasFormChanges,
+        courseImageProps,
         openEditModal,
         closeEditModal,
         openDeleteModal,
@@ -80,7 +81,12 @@ const CourseDetail = () => {
                     <div className='organization__user-details-main'></div>
                     <div className='organization__user-details-header'>
                         <div className='user-detail__info-main'>
-                            <div className='organization__user-left-initial'>{courseDetail.courseName.substring(0, 2)}</div>
+                            {/* The course picture when there is one, otherwise its first two letters */}
+                            {courseDetail.imageUrl ? (
+                                <img className='organization__user-left-initial course-detail__image' src={courseDetail.imageUrl} alt={courseDetail.courseName} />
+                            ) : (
+                                <div className='organization__user-left-initial'>{courseDetail.courseName.substring(0, 2)}</div>
+                            )}
                             <div className='user-detail__info-item-value'>{courseDetail.courseName}</div>
                         </div>
 
@@ -125,6 +131,8 @@ const CourseDetail = () => {
                     primaryButtonDisabled={isSaving || !hasFormChanges}
                     contentHeight="auto"
                     minHeight={200}
+                    // The image field makes the form taller than PopupModal's default cap; grow up to the window height
+                    maxHeight="calc(100vh - 200px)"
                 >
                     <div style={{ padding: '0 8px' }}>
                         <CourseFormFields
@@ -132,6 +140,7 @@ const CourseDetail = () => {
                             errors={formErrors}
                             onChange={handleInputChange}
                             disabled={isSaving}
+                            image={courseImageProps}
                         />
                     </div>
                 </PopupModal>

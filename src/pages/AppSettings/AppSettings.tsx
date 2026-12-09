@@ -1,4 +1,4 @@
-import { ShareAltOutlined, ContactsOutlined, MessageOutlined } from '@ant-design/icons';
+import { ShareAltOutlined, ContactsOutlined, MessageOutlined, BarChartOutlined } from '@ant-design/icons';
 import type { ReactNode } from 'react';
 import Button from '../../components/Button/Button';
 import InputFields from '../../components/InputFields/InputFields';
@@ -7,7 +7,8 @@ import PageTitle from '../../components/PageTitle';
 import ToastMessages from '../../components/ToastMessages';
 import { RichTextEditor } from '../../components/RichTextEditor';
 import { useAppSettings } from './useAppSettings';
-import { APP_SETTINGS_LINK_FIELDS, APP_SETTINGS_CONTACT_FIELDS, APP_SETTINGS_MESSAGE_FIELDS } from './Constant';
+import ImageUploadField from '../../components/ImageUploadField';
+import { APP_SETTINGS_LINK_FIELDS, APP_SETTINGS_CONTACT_FIELDS, APP_SETTINGS_MESSAGE_FIELDS, APP_SETTINGS_STATS_FIELDS, APP_SETTINGS_READONLY_STATS } from './Constant';
 
 const AppSettings = () => {
     const {
@@ -18,16 +19,23 @@ const AppSettings = () => {
         hasChanges,
         handleInputChange,
         handleSave,
+        readonlyStats,
+        savedBannerUrl,
+        bannerFileList,
+        setBannerFileList,
+        bannerRemoved,
+        removeSavedBanner,
         toastMessages,
         hideToast,
     } = useAppSettings();
 
-    const renderSection = (icon: ReactNode, title: string, description: string, fields: Parameters<typeof InputFields>[0]['fields'], richText = false) => (
+    const renderSection = (icon: ReactNode, title: string, description: string, fields: Parameters<typeof InputFields>[0]['fields'], richText = false, before?: ReactNode, after?: ReactNode) => (
         <section className="app-settings__card">
             <div className="app-settings__card-header">
                 <h2 className="app-settings__card-title"><span className="app-settings__card-icon">{icon}</span>{title}</h2>
                 <p className="app-settings__card-description">{description}</p>
             </div>
+            {before}
             {/* The info messages are rich text (bold / lists / links / ...), saved as HTML */}
             {richText ? fields.map((field) => (
                 <RichTextEditor
@@ -49,7 +57,34 @@ const AppSettings = () => {
                     disabled={isSaving}
                 />
             )}
+            {after}
         </section>
+    );
+
+    // Read-only counts from the server, as tiles above the editable Total Passed
+    const readonlyStatTiles = (
+        <div className="app-settings__stats">
+            {APP_SETTINGS_READONLY_STATS.map((stat) => (
+                <div key={stat.key} className="app-settings__stat" data-testid={`app-stat-${stat.key}`}>
+                    <span className="app-settings__stat-value">
+                        {stat.key === 'averageRating' ? readonlyStats[stat.key].toFixed(1) : readonlyStats[stat.key].toLocaleString()}
+                    </span>
+                    <span className="app-settings__stat-label">{stat.label}</span>
+                </div>
+            ))}
+        </div>
+    );
+
+    const bannerUpload = (
+        <ImageUploadField
+            label="Banner Image"
+            savedUrl={savedBannerUrl}
+            savedRemoved={bannerRemoved}
+            onRemoveSaved={removeSavedBanner}
+            fileList={bannerFileList}
+            onFileChange={setBannerFileList}
+            disabled={isSaving}
+        />
     );
 
     return (
@@ -76,6 +111,7 @@ const AppSettings = () => {
                     {/* Left: the social links. Right: the contact details with the info messages under them */}
                     <div className="app-settings__column">
                         {renderSection(<ShareAltOutlined />, 'Social Media Links', 'Links the app shows for your channels and communities.', APP_SETTINGS_LINK_FIELDS)}
+                        {renderSection(<BarChartOutlined />, 'App Highlights', 'Counts shown in the app (the grey ones are worked out by the server) and its home banner.', APP_SETTINGS_STATS_FIELDS, false, readonlyStatTiles, bannerUpload)}
                     </div>
                     <div className="app-settings__column">
                         {renderSection(<ContactsOutlined />, 'Contact Information', 'How users reach support.', APP_SETTINGS_CONTACT_FIELDS)}

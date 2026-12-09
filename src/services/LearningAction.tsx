@@ -128,11 +128,11 @@ export const getCourseById = createAsyncThunk<any, string>(
   }
 );
 
-export const createCourse = createAsyncThunk<any, { courseName: string; courseDescription: string; courseAmount: number }>(
+export const createCourse = createAsyncThunk<any, { courseName: string; courseDescription: string; courseAmount: number; image?: File }>(
     "courseManagement/createCourse",
-    async ({ courseName, courseDescription, courseAmount }, { rejectWithValue }) => {
+    async ({ courseName, courseDescription, courseAmount, image }, { rejectWithValue }) => {
       try {
-        const res = await learningAPI.createCourse(courseName, courseDescription, courseAmount);
+        const res = await learningAPI.createCourse(courseName, courseDescription, courseAmount, { image });
         return res?.data?.data || res?.data;
       } catch (error: any) {
         const errorMessage = error.response?.data?.message || error.message || "Failed to create Course";
@@ -141,11 +141,11 @@ export const createCourse = createAsyncThunk<any, { courseName: string; courseDe
   }
 );
 
-export const updateCourse = createAsyncThunk<any, { id: string; courseName: string; courseDescription: string; courseAmount: number }>(
+export const updateCourse = createAsyncThunk<any, { id: string; courseName: string; courseDescription: string; courseAmount: number; image?: File; removeImage?: boolean }>(
     "courseManagement/updateCourse",
-    async ({ id, courseName, courseDescription, courseAmount }, { rejectWithValue }) => {
+    async ({ id, courseName, courseDescription, courseAmount, image, removeImage }, { rejectWithValue }) => {
       try {
-        const res = await learningAPI.updateCourse(id, courseName, courseDescription, courseAmount);
+        const res = await learningAPI.updateCourse(id, courseName, courseDescription, courseAmount, { image, removeImage });
         return res?.data?.data || res?.data;
       } catch (error: any) {
         const errorMessage = error.response?.data?.message || error.message || "Failed to update Course";

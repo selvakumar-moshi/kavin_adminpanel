@@ -35,6 +35,7 @@ const Course = ({ tabs }: CourseProps) => {
         formErrors,
         isSaving,
         hasFormChanges,
+        courseImageProps,
         openCreateModal,
         closeCreateModal,
         closeEditModal,
@@ -132,6 +133,10 @@ const Course = ({ tabs }: CourseProps) => {
                                     onChange={(checked) => bulkDelete.toggle(course.id, checked)}
                                     label={`Select ${course.courseName}`}
                                 />
+                                {/* The uploaded course picture, across the top of the card */}
+                                {course.imageUrl && (
+                                    <img className="course-card__image" src={course.imageUrl} alt={course.courseName} loading="lazy" />
+                                )}
                                 <div className="course-card__title" title={course.courseName}>{course.courseName}</div>
                                 <EmptyValue className="course-card__description" value={richTextToPlain(course.courseDescription || '')} fallback="No description" />
 
@@ -164,6 +169,8 @@ const Course = ({ tabs }: CourseProps) => {
                 primaryButtonDisabled={isSaving || !hasFormChanges}
                 contentHeight="auto"
                 minHeight={200}
+                // The image field makes the form taller than PopupModal's default cap; grow up to the window height
+                maxHeight="calc(100vh - 200px)"
             >
                 <div style={{ padding: '0 8px' }}>
                     <CourseFormFields
@@ -171,6 +178,7 @@ const Course = ({ tabs }: CourseProps) => {
                         errors={formErrors}
                         onChange={handleInputChange}
                         disabled={isSaving}
+                        image={courseImageProps}
                     />
                 </div>
             </PopupModal>
@@ -196,6 +204,7 @@ const Course = ({ tabs }: CourseProps) => {
                         errors={formErrors}
                         onChange={handleInputChange}
                         disabled={isSaving}
+                        image={courseImageProps}
                     />
                 </div>
             </PopupModal>

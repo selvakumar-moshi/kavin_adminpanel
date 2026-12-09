@@ -7,6 +7,7 @@ import { getCourseById, updateCourse, deleteCourse } from '../../services/Learni
 import superSalesAPI from '../../services/LearningAPI';
 import type { CourseDetailRecord } from './Constant';
 import { COURSE_VALIDATION_RULES } from '../../utils/validationUtils';
+import { useCourseImage } from './useCourseImage';
 
 // Pulls a filename out of a Content-Disposition header (e.g. attachment; filename="enrollments.xlsx")
 const parseFileNameFromContentDisposition = (contentDisposition: string | undefined): string | null => {
@@ -36,6 +37,8 @@ export const useCourseDetailManagement = () => {
     );
 
     const courseDetail = CourseDetailData as CourseDetailRecord | null;
+    // The optional course picture: the saved one, or a new one picked in the Edit form
+    const courseImage = useCourseImage(courseDetail?.imageUrl);
     const detailStatus = apiStatus.CourseDetailData;
     const mutationStatus = apiStatus.CoursesData;
 
@@ -77,6 +80,7 @@ export const useCourseDetailManagement = () => {
             courseAmount: courseDetail.courseAmount !== undefined ? String(courseDetail.courseAmount) : '',
         });
         setFormErrors({});
+        courseImage.reset();
         setIsEditModalVisible(true);
     };
 
@@ -84,6 +88,7 @@ export const useCourseDetailManagement = () => {
         setIsEditModalVisible(false);
         setFormValues({});
         setFormErrors({});
+        courseImage.reset();
     };
 
     const openDeleteModal = () => {
@@ -160,6 +165,8 @@ export const useCourseDetailManagement = () => {
             courseName: formValues.courseName,
             courseDescription: formValues.courseDescription || '',
             courseAmount: Number(formValues.courseAmount),
+            image: courseImage.file,
+            removeImage: courseImage.removeImage,
         }) as any);
     };
 
@@ -197,7 +204,8 @@ export const useCourseDetailManagement = () => {
     const hasFormChanges = Boolean(courseDetail) && (
         formValues.courseName !== (courseDetail?.courseName || '') ||
         formValues.courseDescription !== (courseDetail?.courseDescription || '') ||
-        formValues.courseAmount !== (courseDetail?.courseAmount !== undefined ? String(courseDetail.courseAmount) : '')
+        formValues.courseAmount !== (courseDetail?.courseAmount !== undefined ? String(courseDetail.courseAmount) : '') ||
+        courseImage.changed
     );
 
     return {
@@ -209,6 +217,7 @@ export const useCourseDetailManagement = () => {
         formValues,
         formErrors,
         hasFormChanges,
+        courseImageProps: courseImage.props,
         openEditModal,
         closeEditModal,
         openDeleteModal,

@@ -7,7 +7,7 @@ import {
     MailOutlined,
     PhoneOutlined,
 } from '@ant-design/icons';
-import type { AppSettingsPayload } from '../../services/LearningAPI';
+import type { AppSettingsPayload, AppSettingsResponse } from '../../services/LearningAPI';
 
 // antd has no Telegram icon, so the paper plane is drawn here
 const TelegramIcon = () => (
@@ -42,10 +42,33 @@ export const APP_SETTINGS_MESSAGE_FIELDS = [
     { name: 'infoQuiz', label: 'Quiz Message', placeholder: 'Message shown on the quiz screen', type: 'textarea' as const },
 ];
 
+// Editable: the passed students count the app shows
+export const APP_SETTINGS_STATS_FIELDS = [
+    { name: 'totalPassed', label: 'Total Passed', placeholder: 'Enter total passed students', hint: 'eg: 1250', type: 'text' as const, singleLine: true, digitsOnly: true },
+];
+
+// Read-only counts the server works out; shown, never sent
+export const APP_SETTINGS_READONLY_STATS = [
+    { key: 'totalStudents', label: 'Total Students' },
+    { key: 'totalQuestions', label: 'Total Questions' },
+    { key: 'averageRating', label: 'Average Rating' },
+    { key: 'totalRatings', label: 'Total Ratings' },
+] as const;
+
+export type AppSettingsReadonlyStats = Record<(typeof APP_SETTINGS_READONLY_STATS)[number]['key'], number>;
+
+export const toReadonlyStats = (data?: Partial<AppSettingsResponse> | null): AppSettingsReadonlyStats => ({
+    totalStudents: Number(data?.totalStudents) || 0,
+    totalQuestions: Number(data?.totalQuestions) || 0,
+    averageRating: Number(data?.averageRating) || 0,
+    totalRatings: Number(data?.totalRatings) || 0,
+});
+
 export const APP_SETTINGS_FIELD_NAMES = [
     ...APP_SETTINGS_LINK_FIELDS,
     ...APP_SETTINGS_CONTACT_FIELDS,
     ...APP_SETTINGS_MESSAGE_FIELDS,
+    ...APP_SETTINGS_STATS_FIELDS,
 ].map((field) => field.name);
 
 const URL_PATTERN = /^https?:\/\/\S+$/i;
@@ -61,10 +84,12 @@ export const validateAppSettingsField = (name: string, rawValue: string): string
     }
     if (name === 'supportEmail' && !EMAIL_PATTERN.test(value)) return 'Enter a valid email address';
     if (name === 'whatsappNumber' && !PHONE_PATTERN.test(value)) return 'Phone number must be exactly 10 digits';
+    if (name === 'totalPassed' && !/^\d+$/.test(value)) return 'Enter a whole number';
     return '';
 };
 
-export const toFormValues = (data?: Partial<AppSettingsPayload> | null): AppSettingsFormValues => ({
+export const toFormValues = (data?: Partial<AppSettingsResponse> | null): AppSettingsFormValues => ({
+    totalPassed: data?.totalPassed == null ? '' : String(data.totalPassed),
     youtubeLink: data?.youtubeLink || '',
     learningHubLink: data?.learningHubLink || '',
     whatsappChannelLink: data?.whatsappChannelLink || '',
@@ -96,5 +121,6 @@ export const toPayload = (values: AppSettingsFormValues): AppSettingsPayload => 
             batch: text('infoBatch'),
             quiz: text('infoQuiz'),
         },
+        totalPassed: Number(text('totalPassed')) || 0,
     };
 };

@@ -7,6 +7,8 @@ export interface CourseRecord {
     courseName: string;
     courseDescription: string;
     courseAmount: number;
+    // The course picture, when one was uploaded
+    imageUrl?: string | null;
     createdAt?: string;
     updatedAt?: string | null;
 }
