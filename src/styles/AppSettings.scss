@@ -99,6 +99,98 @@
   .image-upload-field {
     margin-bottom: 14px;
   }
+
+  // Total Passed: name + mark rows, any number of them
+  &__passed {
+    margin-bottom: 14px;
+    font-family: var(--font-family);
+  }
+
+  &__passed-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+
+  &__passed-title {
+    font-size: 14px;
+    font-weight: 500;
+    color: #333;
+  }
+
+  &__passed-count {
+    margin-left: 6px;
+    font-size: 12px;
+    color: #8e8e8e;
+  }
+
+  &__passed-add {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: #eb6c2a;
+    font-family: var(--font-family);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+
+    &:disabled {
+      color: #bbb;
+      cursor: not-allowed;
+    }
+  }
+
+  &__passed-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 320px;
+    overflow-y: auto;
+    // Room for the inputs' focus ring, so a short list never shows a scrollbar
+    padding: 2px 2px 2px 0;
+  }
+
+  &__passed-row {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr) 110px 28px;
+    align-items: start;
+    gap: 8px;
+  }
+
+  &__passed-index {
+    padding-top: 6px;
+    font-size: 12px;
+    color: #8e8e8e;
+    text-align: right;
+  }
+
+  &__passed-error {
+    margin-top: 2px;
+    font-size: 12px;
+    color: #D13F3F;
+  }
+
+  &__passed-remove {
+    height: 32px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: #8e8e8e;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      color: #ff4d4f;
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+    }
+  }
 }
 
 .image-upload-field__hint {

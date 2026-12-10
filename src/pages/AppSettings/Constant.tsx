@@ -42,10 +42,47 @@ export const APP_SETTINGS_MESSAGE_FIELDS = [
     { name: 'infoQuiz', label: 'Quiz Message', placeholder: 'Message shown on the quiz screen', type: 'textarea' as const },
 ];
 
-// Editable: the passed students count the app shows
-export const APP_SETTINGS_STATS_FIELDS = [
-    { name: 'totalPassed', label: 'Total Passed', placeholder: 'Enter total passed students', hint: 'eg: 1250', type: 'text' as const, singleLine: true, digitsOnly: true },
-];
+// Editable: the passed students the app shows (any number of name + mark rows)
+export interface PassedStudentRow {
+    key: string;
+    name: string;
+    mark: string;
+}
+
+let passedRowKey = 0;
+export const newPassedRow = (name = '', mark = ''): PassedStudentRow => ({ key: `passed-${++passedRowKey}`, name, mark });
+
+export const toPassedRows = (data?: Partial<AppSettingsResponse> | null): PassedStudentRow[] =>
+    Array.isArray(data?.totalPassed)
+        ? data.totalPassed.map((student) => newPassedRow(student?.name || '', student?.mark == null ? '' : String(student.mark)))
+        : [];
+
+// Rows left completely empty are dropped
+export const filledPassedRows = (rows: PassedStudentRow[]) => rows.filter((row) => row.name.trim() || row.mark.trim());
+
+// Marks may have decimals (eg: 172.5)
+export const sanitizeMark = (value: string) => {
+    const cleaned = value.replace(/[^\d.]/g, '');
+    const [whole, ...rest] = cleaned.split('.');
+    return rest.length ? `${whole}.${rest.join('').slice(0, 2)}` : whole;
+};
+
+// Errors per row key: { name?, mark? }
+export const validatePassedRows = (rows: PassedStudentRow[]): Record<string, { name?: string; mark?: string }> => {
+    const errors: Record<string, { name?: string; mark?: string }> = {};
+    filledPassedRows(rows).forEach((row) => {
+        const rowErrors: { name?: string; mark?: string } = {};
+        if (!row.name.trim()) rowErrors.name = 'Name is required';
+        if (!row.mark.trim()) rowErrors.mark = 'Mark is required';
+        else if (!/^\d+(\.\d+)?$/.test(row.mark.trim())) rowErrors.mark = 'Enter a valid mark';
+        if (rowErrors.name || rowErrors.mark) errors[row.key] = rowErrors;
+    });
+    return errors;
+};
+
+// Compared after dropping empty rows, so adding a blank row is not a change
+export const passedRowsSignature = (rows: PassedStudentRow[]) =>
+    JSON.stringify(filledPassedRows(rows).map((row) => [row.name.trim(), row.mark.trim()]));
 
 // Read-only counts the server works out; shown, never sent
 export const APP_SETTINGS_READONLY_STATS = [
@@ -69,7 +106,6 @@ export const APP_SETTINGS_FIELD_NAMES = [
     ...APP_SETTINGS_LINK_FIELDS,
     ...APP_SETTINGS_CONTACT_FIELDS,
     ...APP_SETTINGS_MESSAGE_FIELDS,
-    ...APP_SETTINGS_STATS_FIELDS,
 ].map((field) => field.name);
 
 const URL_PATTERN = /^https?:\/\/\S+$/i;
@@ -85,12 +121,10 @@ export const validateAppSettingsField = (name: string, rawValue: string): string
     }
     if (name === 'supportEmail' && !EMAIL_PATTERN.test(value)) return 'Enter a valid email address';
     if (name === 'whatsappNumber' && !PHONE_PATTERN.test(value)) return 'Phone number must be exactly 10 digits';
-    if (name === 'totalPassed' && !/^\d+$/.test(value)) return 'Enter a whole number';
     return '';
 };
 
 export const toFormValues = (data?: Partial<AppSettingsResponse> | null): AppSettingsFormValues => ({
-    totalPassed: data?.totalPassed == null ? '' : String(data.totalPassed),
     youtubeLink: data?.youtubeLink || '',
     learningHubLink: data?.learningHubLink || '',
     whatsappChannelLink: data?.whatsappChannelLink || '',
@@ -105,7 +139,13 @@ export const toFormValues = (data?: Partial<AppSettingsResponse> | null): AppSet
     infoQuiz: data?.infoMessages?.quiz || '',
 });
 
-export const toPayload = (values: AppSettingsFormValues): AppSettingsPayload => {
+// The banner URL to keep ('' removes it) and the read-only counts, sent back as they were loaded
+export const toPayload = (
+    values: AppSettingsFormValues,
+    passedRows: PassedStudentRow[],
+    bannerUrl: string,
+    stats: AppSettingsReadonlyStats,
+): AppSettingsPayload => {
     const text = (name: string) => (values[name] || '').trim();
     return {
         youtubeLink: text('youtubeLink'),
@@ -122,6 +162,8 @@ export const toPayload = (values: AppSettingsFormValues): AppSettingsPayload => 
             batch: text('infoBatch'),
             quiz: text('infoQuiz'),
         },
-        totalPassed: Number(text('totalPassed')) || 0,
+        totalPassed: filledPassedRows(passedRows).map((row) => ({ name: row.name.trim(), mark: Number(row.mark.trim()) || 0 })),
+        bannerUrl,
+        ...stats,
     };
 };

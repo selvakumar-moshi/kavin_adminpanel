@@ -41,35 +41,24 @@ export interface AppSettingsPayload {
         batch: string;
         quiz: string;
     };
-    // Editable: the passed students count the app shows
-    totalPassed: number;
+    // Editable: the passed students the app shows, each with their mark
+    totalPassed: AppSettingsPassedStudent[];
+    // The saved banner ('' when there is none). A new image is uploaded on its own (POST /AppSettings/banner).
+    bannerUrl: string;
+    // Counts the server works out: sent back as they were loaded, never edited here
+    totalStudents: number;
+    totalQuestions: number;
+    averageRating: number;
+    totalRatings: number;
 }
 
-// What GET /AppSettings returns: the editable settings, the banner, and counts the server works out (read-only here)
-export interface AppSettingsResponse extends AppSettingsPayload {
-    bannerUrl?: string | null;
-    totalStudents?: number;
-    totalQuestions?: number;
-    averageRating?: number;
-    totalRatings?: number;
+export interface AppSettingsPassedStudent {
+    name: string;
+    mark: number;
 }
 
-// The banner on a save: a new image (`bannerImage`), or `removeBanner` to take the saved one away
-export interface AppSettingsBannerOptions {
-    file?: File;
-    remove?: boolean;
-}
-
-// The settings go as multipart form fields; the nested info messages use dot notation (infoMessages.login ...)
-const buildAppSettingsFormData = (payload: AppSettingsPayload, banner?: AppSettingsBannerOptions) => {
-    const formData = new FormData();
-    const { infoMessages, ...fields } = payload;
-    Object.entries(fields).forEach(([name, value]) => formData.append(name, String(value ?? '')));
-    Object.entries(infoMessages).forEach(([name, value]) => formData.append(`infoMessages.${name}`, value ?? ''));
-    if (banner?.file) formData.append('bannerImage', banner.file);
-    if (banner?.remove) formData.append('removeBanner', 'true');
-    return formData;
-};
+// What GET /AppSettings returns (inside `data`): the same shape as the create / update body
+export type AppSettingsResponse = AppSettingsPayload;
 
 // A course on create / update: its fields, plus an optional new `image` or `removeImage` to take the saved one away
 export interface CourseSaveOptions {
@@ -150,13 +139,20 @@ class LearningAPI {
         return Super_Sales.get('/AppSettings');
     }
 
-    // Multipart: the settings, and optionally a new banner image (`bannerImage`) or `removeBanner`
-    createAppSettings(payload: AppSettingsPayload, banner?: AppSettingsBannerOptions) {
-        return Super_Sales.post('/AppSettings', buildAppSettingsFormData(payload, banner), MULTIPART);
+    // JSON body: POST creates the settings, PUT updates them
+    createAppSettings(payload: AppSettingsPayload) {
+        return Super_Sales.post('/AppSettings', payload);
     }
 
-    updateAppSettings(payload: AppSettingsPayload, banner?: AppSettingsBannerOptions) {
-        return Super_Sales.put('/AppSettings', buildAppSettingsFormData(payload, banner), MULTIPART);
+    updateAppSettings(payload: AppSettingsPayload) {
+        return Super_Sales.put('/AppSettings', payload);
+    }
+
+    // Multipart: a new banner image, as `image`
+    uploadAppSettingsBanner(image: File) {
+        const formData = new FormData();
+        formData.append('image', image);
+        return Super_Sales.post('/AppSettings/banner', formData, MULTIPART);
     }
 
     getNotificationRecipients(batchId: string) {
