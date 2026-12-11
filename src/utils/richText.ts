@@ -114,9 +114,13 @@ const copyAllowedStyles = (element: HTMLElement, clean: HTMLElement, tag: string
             // Column widths are only followed exactly in a fixed layout
             clean.style.tableLayout = 'fixed';
         }
-        // Where the table was dragged to, from the left of the text box
-        const offset = readPercent(element.style.marginLeft);
-        if (offset && Number.parseFloat(offset) < 100) clean.style.marginLeft = offset;
+        // Where the table was dragged to: its distance from the sides, and the side the text flows round it on
+        const marginLeft = readPercent(element.style.marginLeft);
+        if (marginLeft && Number.parseFloat(marginLeft) < 100) clean.style.marginLeft = marginLeft;
+        const marginRight = readPercent(element.style.marginRight);
+        if (marginRight && Number.parseFloat(marginRight) < 100) clean.style.marginRight = marginRight;
+        const float = element.style.float;
+        if (float === 'left' || float === 'right') clean.style.float = float;
     }
     if (tag === 'tr') {
         const height = readRowHeight(element.style.height);

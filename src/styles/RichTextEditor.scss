@@ -127,6 +127,23 @@
   }
 }
 
+// A table moved to a side floats, with the text flowing beside it: the box grows to hold it, and the text keeps a gap
+// (block holders only: an option shown inline in a <span> stays inline)
+.rich-text-editor__content,
+div.rich-text-content {
+  display: flow-root;
+}
+
+.rich-text-editor__content table[style*='float: right'],
+.rich-text-content table[style*='float: right'] {
+  margin-left: 12px;
+}
+
+.rich-text-editor__content table[style*='float: left'],
+.rich-text-content table[style*='float: left'] {
+  margin-right: 12px;
+}
+
 // Tables, in the editor and wherever the saved rich text is shown
 .rich-text-editor__content table,
 .rich-text-content table {

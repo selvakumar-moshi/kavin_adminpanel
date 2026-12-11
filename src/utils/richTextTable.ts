@@ -159,21 +159,57 @@ export const applyColumnWidths = (table: HTMLTableElement, columnWidths: number[
     });
 };
 
-// How far a table was moved in from the left of the text box (margin-left, a percentage of the text box width)
-export const tableOffsetPercent = (table: HTMLTableElement): number => {
-    const value = table.style.marginLeft.trim();
+// --- Where a moved table sits across the text box ---------------------------------------------------------------------
+// A table moved to a side lets the text flow beside it: on the right half it floats right (text on its left), on the left
+// half it floats left (text on its right). Centred, it just sits in the middle with no text beside it. Distances are kept
+// as percentages of the text box width, like the table width.
+
+const readPercentStyle = (value: string): number => {
     const percent = Number.parseFloat(value);
-    return value.endsWith('%') && percent > 0 ? percent : 0;
+    return value.trim().endsWith('%') && percent > 0 ? percent : 0;
 };
 
-export const setTableOffsetPercent = (table: HTMLTableElement, percent: number) => {
-    if (percent >= 0.5) table.style.marginLeft = formatPercent(Math.min(percent, 99));
-    else table.style.removeProperty('margin-left');
+// Distance (px) from the left of the text box to the table
+export const tableOffsetPx = (table: HTMLTableElement, contentWidth: number): number => {
+    if (table.style.float === 'right') {
+        const tableWidth = table.getBoundingClientRect().width;
+        return Math.max(0, contentWidth - tableWidth - (readPercentStyle(table.style.marginRight) / 100) * contentWidth);
+    }
+    return (readPercentStyle(table.style.marginLeft) / 100) * contentWidth;
 };
 
-// The widest the table can be: the text box, less the room it was moved in from the left
+const clearPlacement = (table: HTMLTableElement) => {
+    table.style.removeProperty('float');
+    table.style.removeProperty('margin-left');
+    table.style.removeProperty('margin-right');
+};
+
+// While dragging: only shifted, no text flowing round it yet (so the text doesn't jump under the pointer)
+export const previewTableOffset = (table: HTMLTableElement, offsetPx: number, contentWidth: number) => {
+    clearPlacement(table);
+    if (offsetPx >= 0.5 && contentWidth > 0) table.style.marginLeft = formatPercent(Math.min((offsetPx / contentWidth) * 100, 99));
+};
+
+// After the drop: `centred` keeps it in the middle without text beside it
+export const applyTablePlacement = (table: HTMLTableElement, offsetPx: number, contentWidth: number, centred: boolean) => {
+    clearPlacement(table);
+    if (!(contentWidth > 0) || offsetPx < 0.5) return;
+    const tableWidth = table.getBoundingClientRect().width;
+    const rightGap = Math.max(0, contentWidth - offsetPx - tableWidth);
+    if (centred) {
+        table.style.marginLeft = formatPercent(Math.min((offsetPx / contentWidth) * 100, 99));
+    } else if (offsetPx + tableWidth / 2 > contentWidth / 2) {
+        table.style.float = 'right';
+        if (rightGap >= 0.5) table.style.marginRight = formatPercent(Math.min((rightGap / contentWidth) * 100, 99));
+    } else {
+        table.style.float = 'left';
+        table.style.marginLeft = formatPercent(Math.min((offsetPx / contentWidth) * 100, 99));
+    }
+};
+
+// The widest the table can be: the text box, less the room on the side it was moved away from
 export const availableTableWidth = (table: HTMLTableElement, contentWidth: number): number =>
-    contentWidth * (1 - tableOffsetPercent(table) / 100);
+    contentWidth * (1 - (readPercentStyle(table.style.marginLeft) + readPercentStyle(table.style.marginRight)) / 100);
 
 export const setRowHeight = (row: HTMLTableRowElement, height: number) => {
     row.style.height = `${Math.round(Math.max(height, MIN_ROW_HEIGHT))}px`;

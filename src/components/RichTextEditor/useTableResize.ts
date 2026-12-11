@@ -5,9 +5,10 @@ import {
   availableTableWidth,
   contentWidthOf,
   measureColumns,
+  applyTablePlacement,
+  previewTableOffset,
   setRowHeight,
-  setTableOffsetPercent,
-  tableOffsetPercent,
+  tableOffsetPx,
 } from '../../utils/richTextTable';
 
 // How close (px) the pointer has to be to a border to grab it
@@ -253,8 +254,14 @@ export const useTableResize = ({ editorRef, wrapperRef, enabled, onResized }: Op
     const contentWidth = contentWidthOf(editor);
     const tableWidth = table.getBoundingClientRect().width;
     const maxOffset = Math.max(0, contentWidth - tableWidth);
-    const startMargin = table.style.marginLeft;
-    const startOffset = (tableOffsetPercent(table) / 100) * contentWidth;
+    // Placement before the drag (float + margins), put back on Esc
+    const startPlacement = { float: table.style.float, marginLeft: table.style.marginLeft, marginRight: table.style.marginRight };
+    const restorePlacement = () => {
+      table.style.float = startPlacement.float;
+      table.style.marginLeft = startPlacement.marginLeft;
+      table.style.marginRight = startPlacement.marginRight;
+    };
+    const startOffset = tableOffsetPx(table, contentWidth);
     let offset = startOffset;
 
     const slideTo = (dx: number) => {
@@ -264,7 +271,7 @@ export const useTableResize = ({ editorRef, wrapperRef, enabled, onResized }: Op
         if (Math.abs(next - snap) <= MOVE_SNAP) next = snap;
       });
       offset = next;
-      setTableOffsetPercent(table, contentWidth > 0 ? (offset / contentWidth) * 100 : 0);
+      previewTableOffset(table, offset, contentWidth);
     };
 
     const showIndicator = (y: number) => {
@@ -313,9 +320,16 @@ export const useTableResize = ({ editorRef, wrapperRef, enabled, onResized }: Op
     const handleUp = () => {
       const drop = target;
       stop();
-      if (!dragging || !drop) return;
+      if (!dragging || !drop) {
+        restorePlacement();
+        return;
+      }
       const { before } = drop;
-      const slid = table.style.marginLeft !== startMargin;
+      // Moved to a side, the text flows round it; in the middle (or at the left edge) it stays on its own line
+      applyTablePlacement(table, offset, contentWidth, maxOffset > 0 && Math.abs(offset - maxOffset / 2) < 1);
+      const slid = table.style.float !== startPlacement.float
+        || table.style.marginLeft !== startPlacement.marginLeft
+        || table.style.marginRight !== startPlacement.marginRight;
       // Same place up / down: only a slide left / right (if any) to save
       if (before === moving.nextElementSibling && moving.parentElement === editor) {
         positionCorner(table);
@@ -344,7 +358,7 @@ export const useTableResize = ({ editorRef, wrapperRef, enabled, onResized }: Op
       if (event.key !== 'Escape') return;
       event.preventDefault();
       event.stopPropagation();
-      table.style.marginLeft = startMargin;
+      restorePlacement();
       stop();
       positionCorner(table);
     };
