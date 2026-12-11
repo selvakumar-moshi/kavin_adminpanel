@@ -12,6 +12,7 @@ import ToastMessages from '../../components/ToastMessages';
 import PageTitle from '../../components/PageTitle';
 import NoDataFound from '../../components/NoDataFound/NoDataFound';
 import { useSyllabusWise } from './useSyllabusWise';
+import ImageUploadField from '../ImageUploadField';
 import {
     getSyllabusTableColumns,
     SYLLABUS_INPUT_FIELDS,
@@ -59,6 +60,7 @@ const SyllabusWise = ({ pageTitle, tabs }: SyllabusWiseProps) => {
         formValues,
         formErrors,
         hasFormChanges,
+        planImageProps,
         openCreateModal,
         openEditModal,
         closeModal,
@@ -225,6 +227,7 @@ const SyllabusWise = ({ pageTitle, tabs }: SyllabusWiseProps) => {
                         errors={formErrors.folderId ? { folderId: formErrors.folderId } : {}}
                         onChange={(_, value) => handleInputChange('folderId', value)}
                     />
+                    <ImageUploadField label="Syllabus Image" disabled={isSaving} {...planImageProps} />
                 </div>
             </PopupModal>
 

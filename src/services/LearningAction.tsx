@@ -63,11 +63,11 @@ export const getUserById = createAsyncThunk<any, string>(
   }
 );
 
-export const updateUser = createAsyncThunk<any, { id: string; firstName: string; lastName: string; phoneNumber: string; district: string; courses?: { courseId: string; batchId: string; mode?: string; fromBatchId?: string; paymentRequired?: boolean; reason?: string }[] }>(
+export const updateUser = createAsyncThunk<any, { id: string; firstName: string; lastName: string; phoneNumber: string; district: string; courses?: { courseId: string; batchId: string; mode?: string; fromBatchId?: string; paymentRequired?: boolean; reason?: string }[]; syllabus?: { planId: string; paymentRequired: boolean }[] }>(
     "userManagement/updateUser",
-    async ({ id, firstName, lastName, phoneNumber, district, courses }, { rejectWithValue }) => {
+    async ({ id, firstName, lastName, phoneNumber, district, courses, syllabus }, { rejectWithValue }) => {
       try {
-        const res = await learningAPI.updateUser(id, firstName, lastName, phoneNumber, district, courses);
+        const res = await learningAPI.updateUser(id, firstName, lastName, phoneNumber, district, courses, syllabus);
         return res?.data?.data || res?.data;
       } catch (error: any) {
         const errorMessage = error.response?.data?.message || error.message || "Failed to update User";

@@ -11,4 +11,5 @@ export const APP_MODULE_OPTIONS: { value: string; label: string }[] = [
     { value: 'Current Affairs', label: 'Current Affairs' },
     { value: 'Syllabus Wise Tests', label: 'Syllabus Wise Tests' },
     { value: 'Courses', label: 'My Course' },
+    { value: 'Daily Test', label: 'Daily Test' }
 ];

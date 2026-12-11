@@ -10,7 +10,7 @@ export interface FilterColumnConfig {
 export const USER_FILTER_FIELDS: FilterColumnConfig[] = [
     {
         key: 'applicationNo',
-        title: 'Application No',
+        title: 'Registration No',
         displayOrder: 1,
     },
     {

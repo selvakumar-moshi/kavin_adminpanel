@@ -7,6 +7,24 @@ export interface SyllabusWisePayload {
     folderId: string;
 }
 
+// A plan on create / update goes as FormData: its fields, plus an optional new `image` or `removeImage` to take the saved one away
+const buildSyllabusWiseFormData = (payload: SyllabusWisePayload, options?: { image?: File; removeImage?: boolean }) => {
+    const formData = new FormData();
+    formData.append('title', payload.title);
+    formData.append('description', payload.description);
+    formData.append('amount', String(payload.amount));
+    formData.append('folderId', payload.folderId || '');
+    if (options?.image) formData.append('image', options.image);
+    if (options?.removeImage) formData.append('removeImage', 'true');
+    return formData;
+};
+
+// A Syllabus Wise plan given to a user on Edit User
+export interface UserSyllabusEntry {
+    planId: string;
+    paymentRequired: boolean;
+}
+
 export interface LiveClassPayload {
     title: string;
     description: string;
@@ -40,6 +58,11 @@ export interface AppSettingsPayload {
         payment: string;
         batch: string;
         quiz: string;
+    };
+    // Who Google Pay payments go to
+    googlePayment: {
+        name: string;
+        phoneNumber: string;
     };
     // Editable: the passed students the app shows, each with their mark
     totalPassed: AppSettingsPassedStudent[];
@@ -172,8 +195,9 @@ class LearningAPI {
         return Super_Sales.get(`/User/${id}`);
     }
 
-    updateUser(id: string, firstName: string, lastName: string, phoneNumber: string, district: string, courses?: { courseId: string; batchId: string; mode?: string; fromBatchId?: string; paymentRequired?: boolean; reason?: string }[]) {
-        return Super_Sales.put(`/User/${id}`, { firstName, lastName, phoneNumber, district, courses: courses || [] });
+    // `syllabus`: the Syllabus Wise plans newly given to the user
+    updateUser(id: string, firstName: string, lastName: string, phoneNumber: string, district: string, courses?: { courseId: string; batchId: string; mode?: string; fromBatchId?: string; paymentRequired?: boolean; reason?: string }[], syllabus?: UserSyllabusEntry[]) {
+        return Super_Sales.put(`/User/${id}`, { firstName, lastName, phoneNumber, district, courses: courses || [], syllabus: syllabus || [] });
     }
 
     deleteUser(id: string) {
@@ -534,12 +558,13 @@ class LearningAPI {
         return Super_Sales.get(`/SyllabusWise/${id}`);
     }
 
-    createSyllabusWise(payload: SyllabusWisePayload) {
-        return Super_Sales.post('/SyllabusWise', payload);
+    // Multipart, like the course: the plan's fields plus an optional `image` / `removeImage`
+    createSyllabusWise(payload: SyllabusWisePayload, options?: CourseSaveOptions) {
+        return Super_Sales.post('/SyllabusWise', buildSyllabusWiseFormData(payload, options), MULTIPART);
     }
 
-    updateSyllabusWise(id: string, payload: SyllabusWisePayload) {
-        return Super_Sales.put(`/SyllabusWise/${id}`, payload);
+    updateSyllabusWise(id: string, payload: SyllabusWisePayload, options?: CourseSaveOptions) {
+        return Super_Sales.put(`/SyllabusWise/${id}`, buildSyllabusWiseFormData(payload, options), MULTIPART);
     }
 
     deleteSyllabusWise(id: string) {

@@ -116,6 +116,10 @@ const UserDetail = () => {
         handleCourseBatchChange,
         allowedBatchSelections,
         handleAllowedBatchChange,
+        syllabusPlanOptions,
+        syllabusPlansLoading,
+        syllabusPlanValues,
+        handleSyllabusSelectionChange,
         handleEditSubmit,
         updatingEnrollmentId,
         handleStatusChange,
@@ -670,6 +674,23 @@ const UserDetail = () => {
                         {formErrors.courses && (
                             <div className="form-fields-section__error-message">{formErrors.courses}</div>
                         )}
+                        {/* Syllabus Wise plans: the ones the user has are shown ticked (not sent again); new picks go as `syllabus` */}
+                        <DropdownField
+                            fields={[
+                                {
+                                    name: 'syllabusPlanIds',
+                                    label: 'Add Syllabus Wise',
+                                    placeholder: 'Select syllabus wise plan',
+                                    mode: 'multiple',
+                                    options: syllabusPlanOptions,
+                                    loading: syllabusPlansLoading,
+                                    disabled: isUpdating,
+                                    noOptionsContent: 'No syllabus wise plans available',
+                                },
+                            ]}
+                            values={{ syllabusPlanIds: syllabusPlanValues }}
+                            onChange={(_, value) => handleSyllabusSelectionChange(Array.isArray(value) ? value : [value])}
+                        />
                         {/* How the courses / batches above are added (all optional; sent with each of them) */}
                         <DropdownField
                             fields={[

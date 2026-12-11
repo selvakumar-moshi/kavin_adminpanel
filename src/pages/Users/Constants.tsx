@@ -45,7 +45,7 @@ export const getUserTableColumns = (): ITableColumn[] => [
         ),
     },
     {
-        title: 'Application No',
+        title: 'Registration No',
         dataIndex: 'applicationNo',
         key: 'applicationNo',
         searchType: 'text',

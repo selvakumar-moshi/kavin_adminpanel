@@ -35,6 +35,11 @@ export const useUserDetailManagement = () => {
     // Allowed (extra) batches picked for already-purchased enrollments, as `${courseId}${ALLOWED_BATCH_SEPARATOR}${batchId}`
     const [allowedBatchSelections, setAllowedBatchSelections] = useState<string[]>([]);
 
+    // Syllabus Wise plans (GET /SyllabusWise) and the ones newly picked for the user in the edit modal
+    const [syllabusPlans, setSyllabusPlans] = useState<{ id: string; title: string }[]>([]);
+    const [syllabusPlansLoading, setSyllabusPlansLoading] = useState(false);
+    const [selectedPlanIds, setSelectedPlanIds] = useState<string[]>([]);
+
     // Enrollment whose status-change API call is currently in flight
     const [updatingEnrollmentId, setUpdatingEnrollmentId] = useState<string | null>(null);
 
@@ -69,6 +74,7 @@ export const useUserDetailManagement = () => {
             setIsUpdating(false);
             setSelectedCourses([]);
             setAllowedBatchSelections([]);
+            setSelectedPlanIds([]);
             setBatchesByCourse({});
             setBatchesLoadingByCourse({});
             if (id) {
@@ -110,9 +116,34 @@ export const useUserDetailManagement = () => {
         setFormErrors({});
         setSelectedCourses([]);
         setAllowedBatchSelections([]);
+        setSelectedPlanIds([]);
         setBatchesByCourse({});
         setBatchesLoadingByCourse({});
         setIsEditModalVisible(true);
+        loadSyllabusPlans();
+    };
+
+    // Loaded each time the modal opens, so a plan added meanwhile is listed
+    const loadSyllabusPlans = async () => {
+        setSyllabusPlansLoading(true);
+        try {
+            const res = await superSalesAPI.getSyllabusWiseList();
+            const list = res?.data?.data;
+            setSyllabusPlans(Array.isArray(list) ? list : Array.isArray(list?.items) ? list.items : []);
+        } catch (error: any) {
+            showError(error?.response?.data?.message || error?.message || 'Failed to load syllabus wise plans');
+        } finally {
+            setSyllabusPlansLoading(false);
+        }
+    };
+
+    // Plans the user has already bought (any payment status) with that status: shown ticked and locked (no ✕) as soon
+    // as the modal opens, labelled with the status, and never sent again. Only newly picked plans can be removed.
+    const purchasedPlanStatus = new Map(
+        (userDetail?.syllabusWisePayments || []).map((payment) => [payment.planId, payment.paymentStatus || ''] as const)
+    );
+    const handleSyllabusSelectionChange = (planIds: string[]) => {
+        setSelectedPlanIds(planIds.filter((planId) => !purchasedPlanStatus.has(planId)));
     };
 
     const closeEditModal = () => {
@@ -121,6 +152,7 @@ export const useUserDetailManagement = () => {
         setFormErrors({});
         setSelectedCourses([]);
         setAllowedBatchSelections([]);
+        setSelectedPlanIds([]);
         setBatchesByCourse({});
         setBatchesLoadingByCourse({});
     };
@@ -252,6 +284,8 @@ export const useUserDetailManagement = () => {
                     return courseId && batchId ? [{ courseId, batchId }] : [];
                 }),
             ].map((entry) => ({ ...entry, ...enrollmentOptions })),
+            // Payment Required applies to the plans too; when it is not chosen, payment is required
+            syllabus: selectedPlanIds.map((planId) => ({ planId, paymentRequired: formValues.paymentRequired !== 'false' })),
         }) as any);
     };
 
@@ -286,7 +320,8 @@ export const useUserDetailManagement = () => {
         formValues.phoneNumber !== (userDetail?.phoneNumber || '') ||
         formValues.district !== (userDetail?.district || '') ||
         selectedCourses.length > 0 ||
-        allowedBatchSelections.length > 0
+        allowedBatchSelections.length > 0 ||
+        selectedPlanIds.length > 0
     );
 
     return {
@@ -296,6 +331,21 @@ export const useUserDetailManagement = () => {
         selectedCourses,
         allowedBatchSelections,
         handleAllowedBatchChange,
+        // A bought plan's option is disabled, so its tag has no ✕; its label carries the payment status, e.g. "TNPSC (Pending)".
+        // A bought plan missing from the list (eg. deleted since) is still shown, by the title on its payment.
+        syllabusPlanOptions: [
+            ...syllabusPlans.map((plan) => {
+                const status = purchasedPlanStatus.get(plan.id);
+                return { value: plan.id, label: status ? `${plan.title} (${status})` : plan.title, disabled: status !== undefined };
+            }),
+            ...(userDetail?.syllabusWisePayments || [])
+                .filter((payment) => !syllabusPlans.some((plan) => plan.id === payment.planId))
+                .map((payment) => ({ value: payment.planId, label: `${payment.planTitle} (${payment.paymentStatus})`, disabled: true })),
+        ],
+        syllabusPlansLoading,
+        // Shown ticked: the bought plans plus the newly picked ones
+        syllabusPlanValues: Array.from(new Set([...purchasedPlanStatus.keys(), ...selectedPlanIds])),
+        handleSyllabusSelectionChange,
         batchesByCourse,
         batchesLoadingByCourse,
         loading: detailStatus?.loading || false,

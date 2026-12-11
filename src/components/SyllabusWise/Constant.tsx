@@ -10,6 +10,8 @@ export interface SyllabusRecord {
     amount: number;
     folderId: string;
     folderName?: string | null;
+    // The plan's picture (S3 URL), when one was uploaded
+    imageUrl?: string | null;
     createdAt?: string;
     updatedAt?: string | null;
 }

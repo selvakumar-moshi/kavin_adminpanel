@@ -6,6 +6,7 @@ import {
     FacebookOutlined,
     MailOutlined,
     PhoneOutlined,
+    UserOutlined,
 } from '@ant-design/icons';
 import type { AppSettingsPayload, AppSettingsResponse } from '../../services/LearningAPI';
 
@@ -33,6 +34,12 @@ export const APP_SETTINGS_LINK_FIELDS = [
 export const APP_SETTINGS_CONTACT_FIELDS = [
     { name: 'supportEmail', label: 'Support Email', placeholder: 'Enter support email', type: 'email' as const, prefix: <MailOutlined style={{ color: '#eb6c2a' }} /> },
     { name: 'whatsappNumber', label: 'WhatsApp Number', placeholder: 'Enter WhatsApp number', hint: 'eg: 9876543210', type: 'text' as const, singleLine: true, maxLength: 10, digitsOnly: true, prefix: <PhoneOutlined style={{ color: '#25d366' }} /> },
+];
+
+// Google Pay: who the payments go to (form keeps them flat; the API nests them under googlePayment)
+export const APP_SETTINGS_GPAY_FIELDS = [
+    { name: 'gpayName', label: 'Name', placeholder: 'Enter Google Pay account name', type: 'text' as const, singleLine: true, prefix: <UserOutlined style={{ color: '#4285f4' }} /> },
+    { name: 'gpayPhoneNumber', label: 'Phone Number', placeholder: 'Enter Google Pay phone number', hint: 'eg: 9876543210', type: 'text' as const, singleLine: true, maxLength: 10, digitsOnly: true, prefix: <PhoneOutlined style={{ color: '#34a853' }} /> },
 ];
 
 export const APP_SETTINGS_MESSAGE_FIELDS = [
@@ -105,6 +112,7 @@ export const toReadonlyStats = (data?: Partial<AppSettingsResponse> | null): App
 export const APP_SETTINGS_FIELD_NAMES = [
     ...APP_SETTINGS_LINK_FIELDS,
     ...APP_SETTINGS_CONTACT_FIELDS,
+    ...APP_SETTINGS_GPAY_FIELDS,
     ...APP_SETTINGS_MESSAGE_FIELDS,
 ].map((field) => field.name);
 
@@ -120,7 +128,7 @@ export const validateAppSettingsField = (name: string, rawValue: string): string
         return 'Enter a valid link starting with http:// or https://';
     }
     if (name === 'supportEmail' && !EMAIL_PATTERN.test(value)) return 'Enter a valid email address';
-    if (name === 'whatsappNumber' && !PHONE_PATTERN.test(value)) return 'Phone number must be exactly 10 digits';
+    if ((name === 'whatsappNumber' || name === 'gpayPhoneNumber') && !PHONE_PATTERN.test(value)) return 'Phone number must be exactly 10 digits';
     return '';
 };
 
@@ -137,6 +145,8 @@ export const toFormValues = (data?: Partial<AppSettingsResponse> | null): AppSet
     infoPayment: data?.infoMessages?.payment || '',
     infoBatch: data?.infoMessages?.batch || '',
     infoQuiz: data?.infoMessages?.quiz || '',
+    gpayName: data?.googlePayment?.name || '',
+    gpayPhoneNumber: data?.googlePayment?.phoneNumber || '',
 });
 
 // The banner URL to keep ('' removes it) and the read-only counts, sent back as they were loaded
@@ -161,6 +171,10 @@ export const toPayload = (
             payment: text('infoPayment'),
             batch: text('infoBatch'),
             quiz: text('infoQuiz'),
+        },
+        googlePayment: {
+            name: text('gpayName'),
+            phoneNumber: text('gpayPhoneNumber'),
         },
         totalPassed: filledPassedRows(passedRows).map((row) => ({ name: row.name.trim(), mark: Number(row.mark.trim()) || 0 })),
         bannerUrl,

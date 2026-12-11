@@ -4,6 +4,7 @@ import { useClientSideTableSortSearch, searchAcrossFields } from '../../componen
 import superSalesAPI from '../../services/LearningAPI';
 import { saveBlobResponse } from '../../utils/downloadFile';
 import { richTextToPlain } from '../../utils/richText';
+import { useCourseImage } from '../../pages/Course/useCourseImage';
 import { getSyllabusTableColumns, SYLLABUS_SEARCH_FIELDS, SYLLABUS_SEARCH_INPUT_FIELDS, SYLLABUS_VALIDATION_RULES, type SyllabusRecord } from './Constant';
 
 interface FolderOption {
@@ -49,6 +50,8 @@ export const useSyllabusWise = () => {
     const [selectedRecord, setSelectedRecord] = useState<SyllabusRecord | null>(null);
     const [formValues, setFormValues] = useState<Record<string, string>>({});
     const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+    // The plan's picture: a newly picked image, or the saved one (imageUrl) removed
+    const planImage = useCourseImage(selectedRecord?.imageUrl);
 
     const {
         sortState,
@@ -167,10 +170,12 @@ export const useSyllabusWise = () => {
         setSelectedRecord(null);
         setFormValues({});
         setFormErrors({});
+        planImage.reset();
     };
 
     const openCreateModal = () => {
         setSelectedRecord(null);
+        planImage.reset();
         setFormValues({});
         setFormErrors({});
         setIsModalVisible(true);
@@ -183,6 +188,7 @@ export const useSyllabusWise = () => {
             const res = await superSalesAPI.getSyllabusWiseById(record.id);
             const plan: SyllabusRecord = res?.data?.data || record;
             setSelectedRecord(plan);
+            planImage.reset();
             setFormValues({
                 title: plan.title || '',
                 description: plan.description || '',
@@ -218,11 +224,13 @@ export const useSyllabusWise = () => {
             folderId: formValues.folderId,
         };
 
+        const imageOptions = { image: planImage.file, removeImage: planImage.removeImage };
+
         setIsSaving(true);
         try {
             const res = selectedRecord
-                ? await superSalesAPI.updateSyllabusWise(selectedRecord.id, payload)
-                : await superSalesAPI.createSyllabusWise(payload);
+                ? await superSalesAPI.updateSyllabusWise(selectedRecord.id, payload, imageOptions)
+                : await superSalesAPI.createSyllabusWise(payload, imageOptions);
             showSuccess(res?.data?.message || (selectedRecord ? 'Plan updated successfully' : 'Plan created successfully'));
             closeModal();
             await loadRecords();
@@ -258,9 +266,10 @@ export const useSyllabusWise = () => {
             (formValues.title || '') !== (selectedRecord.title || '') ||
             (formValues.description || '') !== (selectedRecord.description || '') ||
             (formValues.amount || '') !== String(selectedRecord.amount ?? '') ||
-            (formValues.folderId || '') !== (selectedRecord.folderId || '')
+            (formValues.folderId || '') !== (selectedRecord.folderId || '') ||
+            planImage.changed
         )
-        : Object.values(formValues).some((value) => Boolean((value || '').trim()));
+        : Object.values(formValues).some((value) => Boolean((value || '').trim())) || planImage.changed;
 
     return {
         isDownloading,
@@ -293,6 +302,7 @@ export const useSyllabusWise = () => {
         formValues,
         formErrors,
         hasFormChanges,
+        planImageProps: planImage.props,
         openCreateModal,
         openEditModal,
         closeModal,

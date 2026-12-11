@@ -1,4 +1,4 @@
-import { ShareAltOutlined, ContactsOutlined, MessageOutlined, BarChartOutlined } from '@ant-design/icons';
+import { ShareAltOutlined, ContactsOutlined, MessageOutlined, BarChartOutlined, WalletOutlined } from '@ant-design/icons';
 import type { ReactNode } from 'react';
 import Button from '../../components/Button/Button';
 import InputFields from '../../components/InputFields/InputFields';
@@ -9,7 +9,7 @@ import { RichTextEditor } from '../../components/RichTextEditor';
 import { useAppSettings } from './useAppSettings';
 import ImageUploadField from '../../components/ImageUploadField';
 import TotalPassedList from './TotalPassedList';
-import { APP_SETTINGS_LINK_FIELDS, APP_SETTINGS_CONTACT_FIELDS, APP_SETTINGS_MESSAGE_FIELDS, APP_SETTINGS_READONLY_STATS } from './Constant';
+import { APP_SETTINGS_LINK_FIELDS, APP_SETTINGS_CONTACT_FIELDS, APP_SETTINGS_GPAY_FIELDS, APP_SETTINGS_MESSAGE_FIELDS, APP_SETTINGS_READONLY_STATS } from './Constant';
 
 const AppSettings = () => {
     const {
@@ -136,6 +136,7 @@ const AppSettings = () => {
                     </div>
                     <div className="app-settings__column">
                         {renderSection(<ContactsOutlined />, 'Contact Information', 'How users reach support.', APP_SETTINGS_CONTACT_FIELDS)}
+                        {renderSection(<WalletOutlined />, 'Google Payment', 'The Google Pay account the app shows for payments.', APP_SETTINGS_GPAY_FIELDS)}
                         {renderSection(<MessageOutlined />, 'Info Messages', 'Short notices the app shows on its Login, Payment, Batch and Quiz screens.', APP_SETTINGS_MESSAGE_FIELDS, true)}
                     </div>
                 </div>
