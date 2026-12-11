@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import type { UploadFile } from 'antd';
 import { useDispatch, useSelector } from 'react-redux';
@@ -11,6 +11,17 @@ import { usesFolderSelector, isPassageGroup, isCourseLessQuizType, emptyQuestion
 import type { CourseRecord, BatchRecord } from '../Course/Constant';
 import { QUIZ_VALIDATION_RULES, QUIZ_QUESTION_VALIDATION_RULES, type ValidationRule } from '../../utils/validationUtils';
 import { useModulePush } from '../../components/ModulePushFields';
+import { richTextToPlain } from '../../utils/richText';
+import {
+    DRAFT_QUIZ_STATUS,
+    PUBLISHED_QUIZ_STATUS,
+    snapshotSignature,
+    readQuizBackup,
+    writeQuizBackup,
+    removeQuizBackup,
+    type DraftItem,
+    type QuizFormSnapshot,
+} from './quizDraft';
 
 type QuestionErrors = Record<number, Partial<Record<keyof QuizQuestion, string>>>;
 
@@ -27,6 +38,8 @@ const SCHOOL_QUIZ_TO_VIEW = 'Free';
 const DEFAULT_QUIZ_TYPE = 'competitive';
 const FOLDER_QUIZ_TO_VIEW = 'Free';
 const SCHOOL_QUIZ_TYPE = 'school';
+// How long after the last change the local backup of the form is written
+const BACKUP_DELAY_MS = 2000;
 // uid of the already-saved document shown in the upload box while editing
 const SAVED_SOURCE_FILE_UID = 'saved-source-file';
 
@@ -83,9 +96,115 @@ export const getItemKey = (item: ListItem): number => {
 let itemKeySeed = 0;
 const nextItemKey = () => ++itemKeySeed;
 
-export const useQuestionDetailManagement = (onSaved?: () => void) => {
+interface SnapshotValues extends Omit<QuizFormSnapshot, 'items'> {
+    items: ListItem[];
+}
+
+// The form as plain data (see quizDraft.ts): a question's passage is kept as the position of its passage block
+const buildSnapshot = ({ items, ...values }: SnapshotValues): QuizFormSnapshot => {
+    const passageIndexes = new Map<number, number>();
+    items.forEach((it, index) => {
+        if (it.type === 'passage') passageIndexes.set(it.passage._key, index);
+    });
+    return {
+        ...values,
+        items: items.map((it): DraftItem => {
+            if (it.type === 'passage') return { type: 'passage', text: it.passage.text };
+            if (it.type === 'section') return { type: 'section', title: it.section.title, description: it.section.description };
+            const question: Partial<KeyedQuizQuestion> = { ...it.question };
+            delete question._key;
+            delete question.images;
+            delete question.imageFiles;
+            delete question.passageKey;
+            const passageIndex = it.question.passageKey !== undefined ? passageIndexes.get(it.question.passageKey) : undefined;
+            return { type: 'question', question: question as QuizQuestion, images: it.question.images, ...(passageIndex !== undefined ? { passageIndex } : {}) };
+        }),
+    };
+};
+
+// Back from a local backup: new client keys, and each question linked to its passage block again
+const restoreItems = (draftItems: DraftItem[]): ListItem[] => {
+    const passageKeys = new Map<number, number>();
+    draftItems.forEach((item, index) => {
+        if (item.type === 'passage') passageKeys.set(index, nextItemKey());
+    });
+    const restored = draftItems.map((item, index): ListItem => {
+        if (item.type === 'passage') return { type: 'passage', passage: { _key: passageKeys.get(index) as number, text: item.text } };
+        if (item.type === 'section') return { type: 'section', section: { _key: nextItemKey(), title: item.title, description: item.description } };
+        const passageKey = item.passageIndex !== undefined ? passageKeys.get(item.passageIndex) : undefined;
+        return {
+            type: 'question',
+            question: {
+                ...emptyQuestion(),
+                ...item.question,
+                mark: item.question.mark == null ? '' : String(item.question.mark),
+                _key: nextItemKey(),
+                images: item.images || {},
+                imageFiles: {},
+                ...(passageKey !== undefined ? { passageKey } : {}),
+            },
+        };
+    });
+    return restored.length > 0 ? restored : [{ type: 'question', question: { ...emptyQuestion(), mark: '', _key: nextItemKey(), images: {}, imageFiles: {} } }];
+};
+
+// The popups of the draft flow, and what their buttons do
+type ConfirmKind = 'draft' | 'publishedCancel' | 'publishedUpdate' | 'restore';
+export type QuizConfirmAction = 'close' | 'saveDraft' | 'discardChanges' | 'saveUpdate' | 'restore' | 'discardBackup';
+
+export interface QuizConfirmButton {
+    label: string;
+    primary?: boolean;
+    action: QuizConfirmAction;
+}
+
+const UNPUBLISH_MESSAGE = 'Saving will unpublish this quiz until you publish it again. Save anyway?';
+
+const CONFIRM_DIALOGS: Record<ConfirmKind, { title: string; message: string; buttons: QuizConfirmButton[]; closeAction: QuizConfirmAction }> = {
+    // New quiz or Draft, changed, Cancel / Back
+    draft: {
+        title: 'Save as Draft',
+        message: 'Are you sure you want to go back? Your data will be saved as a draft.',
+        buttons: [{ label: 'No', action: 'close' }, { label: 'Yes', primary: true, action: 'saveDraft' }],
+        closeAction: 'close',
+    },
+    // Published quiz, changed, Cancel / Back: never saved silently
+    publishedCancel: {
+        title: 'Unpublish this quiz?',
+        message: UNPUBLISH_MESSAGE,
+        buttons: [
+            { label: 'Keep editing', action: 'close' },
+            { label: 'Discard changes', action: 'discardChanges' },
+            { label: 'Save anyway', primary: true, action: 'saveDraft' },
+        ],
+        closeAction: 'close',
+    },
+    // Published quiz, Update
+    publishedUpdate: {
+        title: 'Unpublish this quiz?',
+        message: UNPUBLISH_MESSAGE,
+        buttons: [{ label: 'Cancel', action: 'close' }, { label: 'Save anyway', primary: true, action: 'saveUpdate' }],
+        closeAction: 'close',
+    },
+    // A copy kept in the browser was found when the form opened
+    restore: {
+        title: 'Restore unsaved changes?',
+        message: 'You have unsaved changes from earlier — restore them?',
+        buttons: [{ label: 'Discard', action: 'discardBackup' }, { label: 'Restore', primary: true, action: 'restore' }],
+        closeAction: 'discardBackup',
+    },
+};
+
+// `schoolBook`: the form embedded in the School Book Revision tab (always a School quiz, created only)
+export const useQuestionDetailManagement = (onSaved?: (asDraft?: boolean) => void, options?: { schoolBook?: boolean }) => {
+    const isSchoolBook = Boolean(options?.schoolBook);
     const { id } = useParams<{ id: string }>();
     const isEditMode = Boolean(id);
+    // The quiz's id on the server: the one being edited, or the one the first save on this page created. Once set,
+    // every later save is a PUT to it (a second POST would make a duplicate draft).
+    const savedIdRef = useRef<string | undefined>(id);
+    // The form as it was saved (signature, see quizDraft.ts); anything else is an unsaved change. Null until known.
+    const baselineRef = useRef<string | null>(null);
     const dispatch = useDispatch();
     const navigate = useNavigate();
     const location = useLocation();
@@ -136,6 +255,8 @@ export const useQuestionDetailManagement = (onSaved?: () => void) => {
     const [questionErrors, setQuestionErrors] = useState<QuestionErrors>({});
     const [passageErrors, setPassageErrors] = useState<Record<number, string>>({});
     const [isSaving, setIsSaving] = useState(false);
+    // The save in flight is the draft saved from Cancel (changes the message shown once it is done)
+    const isDraftSaveRef = useRef(false);
     // On by default: the first question's mark is used for every question until the admin unchecks it
     const [applyMarkToAll, setApplyMarkToAll] = useState(true);
     // Latest values for the async import, which outlives the render that started it
@@ -178,6 +299,12 @@ export const useQuestionDetailManagement = (onSaved?: () => void) => {
     // Create: Quiz To View comes from the tab (Competitive = Paid, Free MCQ = Free), so it isn't asked for again
     const fixedQuizToView = !isEditMode ? createState?.quizToView : undefined;
     const quizType = (isEditMode ? quizDetail?.quizType : createQuizType) || DEFAULT_QUIZ_TYPE;
+    // The list tab the quiz was opened from (e.g. Drafts), to go back to it
+    const returnTab = (location.state as { returnTab?: string } | null)?.returnTab;
+    // Saving a Published quiz makes it a Draft again (students stop seeing it), so the admin is asked first
+    const isPublished = isEditMode && quizDetail?.status === PUBLISHED_QUIZ_STATUS;
+    // Where this form's local backup lives: per quiz when editing, per kind of quiz when adding
+    const backupKey = id ? `edit:${id}` : isSchoolBook ? `new:${SCHOOL_QUIZ_TYPE}` : `new:${quizType}:${fixedQuizToView ?? ''}`;
 
     // Previous Year quizzes live in a folder instead of having a Quiz To View / course / batch: they are always Free
     const isFolderQuiz = usesFolderSelector(quizType);
@@ -263,33 +390,77 @@ export const useQuestionDetailManagement = (onSaved?: () => void) => {
             setQuizFileList(quizDetail.sourceFileName
                 ? [{ uid: SAVED_SOURCE_FILE_UID, name: quizDetail.sourceFileName, status: 'done', url: quizDetail.sourceFileUrl || undefined }]
                 : []);
+
+            // What was loaded is the saved state: Cancel only saves when the form differs from it
+            baselineRef.current = snapshotSignature(buildSnapshot({
+                title: quizDetail.title || '',
+                description: quizDetail.description || '',
+                courseId: quizDetail.courseId || '',
+                batchId: quizDetail.batchId || '',
+                quizToView: quizDetail.quizToView || '',
+                quizAttempt: quizDetail.quizAttempt == null ? '' : String(quizDetail.quizAttempt),
+                negativeMark: quizDetail.negativeMark == null ? '' : String(quizDetail.negativeMark),
+                wrongAnswersPerDeduction: quizDetail.wrongAnswersPerDeduction == null ? '' : String(quizDetail.wrongAnswersPerDeduction),
+                moduleName: quizDetail.moduleName || '',
+                sourceFile: quizDetail.sourceFileName ? SAVED_SOURCE_FILE_UID : '',
+                items: loadedItems,
+            }));
         }
     }, [isEditMode, quizDetail, id, dispatch]);
+
+    // The form right now, as plain data and as a signature to compare with the saved state
+    const formSnapshot = useMemo(() => buildSnapshot({
+        title,
+        description,
+        courseId,
+        batchId,
+        quizToView: quizToViewInput,
+        quizAttempt,
+        negativeMark,
+        wrongAnswersPerDeduction,
+        moduleName: modulePush.moduleName,
+        sourceFile: quizFileList[0]?.uid || '',
+        items,
+    }), [title, description, courseId, batchId, quizToViewInput, quizAttempt, negativeMark, wrongAnswersPerDeduction, modulePush.moduleName, quizFileList, items]);
+    const formSignature = useMemo(() => snapshotSignature(formSnapshot), [formSnapshot]);
+
+    // A new quiz: the empty form it opened with is the "saved" state
+    useEffect(() => {
+        if (!isEditMode && baselineRef.current === null) baselineRef.current = formSignature;
+    }, [isEditMode, formSignature]);
 
     useEffect(() => {
         if (!isSaving) return;
 
         if (saveStatus?.success) {
+            const wasDraft = isDraftSaveRef.current;
+            isDraftSaveRef.current = false;
             setIsSaving(false);
             savingOverlay.hide();
+            // Saved: the copy kept in the browser is no longer needed
+            removeQuizBackup(backupKey);
             if (onSaved) {
                 // Embedded form (School Book Revision): the host page closes the form and shows the toast
-                onSaved();
+                onSaved(wasDraft);
             } else {
                 // Toast is shown by the Quiz list page after landing there — this page unmounts
                 // immediately on navigate, so a toast raised here would vanish before it's seen.
-                navigate('/quiz', {
-                    state: { toastMessage: isEditMode ? 'Quiz updated successfully!' : 'Quiz created successfully!', quizType, quizToView },
-                });
+                let toastMessage = isEditMode ? 'Quiz updated successfully!' : 'Quiz created successfully!';
+                if (wasDraft) toastMessage = 'Saved as draft';
+                // A published quiz that was saved is a Draft again
+                if (isPublished) toastMessage = `${wasDraft ? 'Saved as draft' : 'Quiz updated'}. Publish it again so students can see it.`;
+                navigate('/quiz', { state: { toastMessage, quizType, quizToView, returnTab } });
             }
         }
 
         if (saveStatus?.error) {
+            // A draft that failed to save keeps the admin on the page with everything still filled in
+            isDraftSaveRef.current = false;
             showError(saveStatus.error);
             setIsSaving(false);
             savingOverlay.hide();
         }
-    }, [saveStatus, isSaving, isEditMode, showError, navigate, onSaved, quizType, quizToView]);
+    }, [saveStatus, isSaving, isEditMode, isPublished, showError, navigate, onSaved, quizType, quizToView, returnTab, backupKey]);
 
     const handleTitleChange = (_name: string, value: string) => {
         setTitle(value);
@@ -711,6 +882,12 @@ export const useQuestionDetailManagement = (onSaved?: () => void) => {
 
     const questions = items.filter((it): it is { type: 'question'; question: KeyedQuizQuestion } => it.type === 'question').map((it) => it.question);
 
+    // A question that has anything in it: text, an option, the answer or a picture (a mark alone, which "apply to all"
+    // copies onto every card, doesn't count)
+    const questionHasData = (q: KeyedQuizQuestion) =>
+        [q.questionText, q.optionA, q.optionB, q.optionC, q.optionD, q.correctOption].some((value) => Boolean(richTextToPlain(value || '').trim()) || /<img/i.test(value || '')) ||
+        Object.values(q.images).some(Boolean);
+
     const validate = (): boolean => {
         let isValid = true;
 
@@ -799,20 +976,27 @@ export const useQuestionDetailManagement = (onSaved?: () => void) => {
         return Boolean(original?.[IMAGE_URL_FIELD_NAMES[imageKey]]) && !q.images[imageKey];
     };
 
-    const appendQuestionsToFormData = (formData: FormData) => {
+    // Draft saves (`asDraft`): only the questions with something in them, and only the fields that are filled in (an
+    // empty answer or mark would be refused, a missing one is just listed in missingForPublish)
+    const appendQuestionsToFormData = (formData: FormData, asDraft = false) => {
         const passageTexts = new Map<number, string>();
         items.forEach((it) => {
             if (it.type === 'passage') passageTexts.set(it.passage._key, it.passage.text);
         });
 
-        questions.forEach((q, index) => {
-            formData.append(`questions[${index}].questionText`, q.questionText);
-            formData.append(`questions[${index}].optionA`, q.optionA);
-            formData.append(`questions[${index}].optionB`, q.optionB);
-            formData.append(`questions[${index}].optionC`, q.optionC);
-            formData.append(`questions[${index}].optionD`, q.optionD);
-            formData.append(`questions[${index}].correctOption`, q.correctOption);
-            formData.append(`questions[${index}].mark`, q.mark);
+        const appendField = (name: string, value: string) => {
+            if (asDraft && !String(value ?? '').trim()) return;
+            formData.append(name, value);
+        };
+
+        questions.filter((q) => !asDraft || questionHasData(q)).forEach((q, index) => {
+            appendField(`questions[${index}].questionText`, q.questionText);
+            appendField(`questions[${index}].optionA`, q.optionA);
+            appendField(`questions[${index}].optionB`, q.optionB);
+            appendField(`questions[${index}].optionC`, q.optionC);
+            appendField(`questions[${index}].optionD`, q.optionD);
+            appendField(`questions[${index}].correctOption`, q.correctOption);
+            appendField(`questions[${index}].mark`, q.mark);
             // Every question of a passage carries the passage text; one taken out of its passage clears the saved one
             const passageText = q.passageKey !== undefined ? passageTexts.get(q.passageKey) : undefined;
             if (passageText?.trim()) {
@@ -878,17 +1062,36 @@ export const useQuestionDetailManagement = (onSaved?: () => void) => {
         appendSourceFile(formData);
         appendQuestionsToFormData(formData);
 
-        setIsSaving(true);
-        dispatch(createQuiz(formData) as any);
+        sendSave(formData);
     };
 
-    // `extraFields` are added to the request as-is (e.g. the folder / sub folder of a folder based quiz)
-    const handleSubmit = async (extraFields?: Record<string, string>) => {
+    // POST the first time; once the quiz has an id, PUT to that id (never a second POST, which would duplicate it)
+    const sendSave = async (formData: FormData) => {
+        setIsSaving(true);
+        const quizId = savedIdRef.current;
+        if (quizId) {
+            dispatch(updateQuiz({ id: quizId, formData }) as any);
+            return;
+        }
+        const action = await dispatch(createQuiz(formData) as any);
+        const newId = (action as { payload?: { id?: unknown } } | undefined)?.payload?.id;
+        if (typeof newId === 'string' && newId) savedIdRef.current = newId;
+    };
+
+    // `extraFields` are added to the request as-is (e.g. the folder / sub folder of a folder based quiz).
+    // `confirmed`: the admin already agreed that saving a Published quiz unpublishes it.
+    const handleSubmit = async (extraFields?: Record<string, string>, confirmed = false) => {
         // The indicator goes up before the (slow, for a big quiz) check and request building start
         await beginSaving();
         if (!validate()) {
             savingOverlay.hide();
             showError(questions.length === 0 ? 'Please add at least one question' : 'Please fix the errors in the form');
+            return;
+        }
+        if (isPublished && !confirmed) {
+            savingOverlay.hide();
+            pendingFieldsRef.current = extraFields;
+            setConfirmKind('publishedUpdate');
             return;
         }
 
@@ -912,19 +1115,183 @@ export const useQuestionDetailManagement = (onSaved?: () => void) => {
 
         appendQuestionsToFormData(formData);
 
-        setIsSaving(true);
+        sendSave(formData);
+    };
 
-        if (isEditMode && id) {
-            dispatch(updateQuiz({ id, formData }) as any);
-        } else {
-            dispatch(createQuiz(formData) as any);
+    // Back to the list: on the tab this quiz belongs to, or the tab it was opened from (e.g. Drafts)
+    const handleCancel = () => {
+        navigate('/quiz', { state: { quizType, quizToView, returnTab } });
+    };
+
+    // --- Drafts: unsaved changes, save on Cancel / Back, local backup ---
+
+    // Anything differs from the saved state (for a new quiz: anything was entered). `extraFields` are the folder
+    // fields, passed in by the page only when the admin changed the folder there.
+    const hasUnsavedChanges = (extraFields?: Record<string, string>) =>
+        (baselineRef.current !== null && formSignature !== baselineRef.current) ||
+        Boolean(extraFields && (isEditMode || Object.values(extraFields).some(Boolean)));
+
+    const [confirmKind, setConfirmKind] = useState<ConfirmKind | null>(null);
+    const pendingFieldsRef = useRef<Record<string, string> | undefined>(undefined);
+    // How this form goes back without saving (the page navigates; the embedded School Book form closes itself)
+    const leaveRef = useRef<() => void>(handleCancel);
+
+    // Cancel / Back. Nothing changed: leave (no API call). Changed: a Draft or a new quiz asks to save it as a draft;
+    // a Published quiz asks first, since saving would unpublish it.
+    const requestCancel = (cancelOptions?: { extraFields?: Record<string, string>; leave?: () => void }) => {
+        if (isSaving) return;
+        const leave = cancelOptions?.leave ?? handleCancel;
+        if (!hasUnsavedChanges(cancelOptions?.extraFields)) {
+            removeQuizBackup(backupKey);
+            leave();
+            return;
+        }
+        pendingFieldsRef.current = cancelOptions?.extraFields;
+        leaveRef.current = leave;
+        setConfirmKind(isPublished ? 'publishedCancel' : 'draft');
+    };
+
+    // Editing a saved quiz sends only what changed (`saved` is the quiz as loaded); a new one sends what is filled in
+    const appendIfChanged = (formData: FormData, name: string, value: string, saved: QuizRecord | null, savedValue?: string | number | null) => {
+        if (saved ? value !== (savedValue == null ? '' : String(savedValue)) : Boolean(value)) formData.append(name, value);
+    };
+
+    // The request of a draft save: not validated (a draft may be unfinished), never with `sendPush`
+    const buildDraftFormData = (folderFields?: Record<string, string>) => {
+        const formData = new FormData();
+        const saved = isEditMode && quizDetail ? quizDetail : null;
+        // quizType is required, even for a draft; an existing quiz keeps its type
+        if (!saved) formData.append('quizType', isSchoolBook ? SCHOOL_QUIZ_TYPE : quizType);
+        appendIfChanged(formData, 'title', title, saved, saved?.title);
+        const descriptionChanged = saved
+            ? description !== (saved.description || '') && richTextToPlain(description).trim() !== richTextToPlain(saved.description || '').trim()
+            : Boolean(richTextToPlain(description).trim()) || /<img/i.test(description);
+        if (descriptionChanged) formData.append('description', description);
+        appendIfChanged(formData, 'quizToView', isSchoolBook ? SCHOOL_QUIZ_TO_VIEW : quizToView, saved, saved?.quizToView);
+
+        // Course / batch (competitive quizzes). A new course goes with its batch: a course sent alone drops the old batch.
+        // An empty value clears it, so one is only sent empty when the admin cleared it.
+        if (!isCourseLess && !isFolderQuiz && !isSchoolBook) {
+            if (!saved) {
+                if (courseId) formData.append('courseId', courseId);
+                if (batchId) formData.append('batchId', batchId);
+            } else if (courseId !== (saved.courseId || '')) {
+                formData.append('courseId', courseId);
+                formData.append('batchId', batchId);
+            } else if (batchId !== (saved.batchId || '')) {
+                formData.append('batchId', batchId);
+            }
+        }
+        if (folderFields) {
+            appendIfChanged(formData, 'folderId', folderFields.folderId || '', saved, saved?.folderId);
+            appendIfChanged(formData, 'subFolderId', folderFields.subFolderId || '', saved, saved?.subFolderId);
+        }
+
+        appendIfChanged(formData, 'quizAttempt', quizAttempt.trim(), saved, saved?.quizAttempt);
+        appendIfChanged(formData, 'negativeMark', negativeMark.trim(), saved, saved?.negativeMark);
+        appendIfChanged(formData, 'wrongAnswersPerDeduction', wrongAnswersPerDeduction.trim(), saved, saved?.wrongAnswersPerDeduction);
+        if ((formData.has('negativeMark') || formData.has('wrongAnswersPerDeduction')) && markPerQuestion) {
+            formData.append('markPerQuestion', markPerQuestion);
+        }
+        appendIfChanged(formData, 'moduleName', modulePush.moduleName, saved, saved?.moduleName);
+        appendSourceFile(formData);
+        // Always the full list, in on-screen order: it replaces the saved one
+        appendQuestionsToFormData(formData, true);
+        return formData;
+    };
+
+    // Save as a draft (POST for a new quiz, PUT to its id after that), then leave once it is saved. A failure shows the
+    // message and keeps the admin on the page with everything still filled in.
+    const saveDraft = async () => {
+        const folderFields = pendingFieldsRef.current;
+        setConfirmKind(null);
+        savingOverlay.show('Saving draft...');
+        await waitForPaint();
+        isDraftSaveRef.current = true;
+        sendSave(buildDraftFormData(folderFields));
+    };
+
+    // --- Local backup (a closed tab, a refresh or a crash can't go through Cancel) ---
+
+    // Whether the form has been checked for a copy from earlier; nothing is written over it before then
+    const backupCheckedRef = useRef(false);
+    useEffect(() => {
+        if (backupCheckedRef.current || baselineRef.current === null) return;
+        backupCheckedRef.current = true;
+        const backup = readQuizBackup(backupKey);
+        if (backup && snapshotSignature(backup.snapshot) !== baselineRef.current) {
+            setConfirmKind('restore');
+        } else if (backup) {
+            removeQuizBackup(backupKey);
+        }
+    }, [backupKey, formSignature, quizDetail]);
+
+    // A few seconds after the last change: keep a copy while there are unsaved changes, drop it when there are none
+    useEffect(() => {
+        if (!backupCheckedRef.current || confirmKind === 'restore' || baselineRef.current === null) return;
+        const timer = window.setTimeout(() => {
+            if (formSignature === baselineRef.current) {
+                removeQuizBackup(backupKey);
+            } else {
+                writeQuizBackup(backupKey, { savedAt: new Date().toISOString(), quizId: savedIdRef.current, snapshot: formSnapshot });
+            }
+        }, BACKUP_DELAY_MS);
+        return () => window.clearTimeout(timer);
+    }, [formSignature, formSnapshot, confirmKind, backupKey]);
+
+    const restoreBackup = () => {
+        const backup = readQuizBackup(backupKey);
+        setConfirmKind(null);
+        if (!backup) return;
+        const saved = backup.snapshot;
+        setTitle(saved.title);
+        setDescription(saved.description);
+        setCourseId(saved.courseId);
+        setBatchId(saved.batchId);
+        if (saved.courseId) dispatch(getBatches({ courseId: saved.courseId, pageSize: 100 }) as any);
+        setQuizToView(saved.quizToView);
+        setQuizAttempt(saved.quizAttempt);
+        setNegativeMark(saved.negativeMark);
+        setWrongAnswersPerDeduction(saved.wrongAnswersPerDeduction);
+        modulePush.reset({ moduleName: saved.moduleName, sendPush: modulePush.sendPush });
+        setItems(restoreItems(saved.items));
+        // A copy of a quiz that was already saved as a draft goes on being saved to that quiz
+        if (!isEditMode && backup.quizId) savedIdRef.current = backup.quizId;
+    };
+
+    // What a button of the draft popups does
+    const handleConfirmAction = (action: QuizConfirmAction) => {
+        switch (action) {
+            case 'saveDraft':
+                saveDraft();
+                break;
+            case 'saveUpdate':
+                setConfirmKind(null);
+                handleSubmit(pendingFieldsRef.current, true);
+                break;
+            case 'discardChanges':
+                // Leave without saving
+                removeQuizBackup(backupKey);
+                setConfirmKind(null);
+                leaveRef.current();
+                break;
+            case 'restore':
+                restoreBackup();
+                break;
+            case 'discardBackup':
+                removeQuizBackup(backupKey);
+                setConfirmKind(null);
+                break;
+            default:
+                setConfirmKind(null);
         }
     };
+    const activeDialog = confirmKind ? CONFIRM_DIALOGS[confirmKind] : null;
 
-    // Back to the list on the tab this quiz belongs to
-    const handleCancel = () => {
-        navigate('/quiz', { state: { quizType, quizToView } });
-    };
+    // What still has to be done before this draft can be published (from the server)
+    const missingForPublish = isEditMode && quizDetail?.status === DRAFT_QUIZ_STATUS && Array.isArray(quizDetail.missingForPublish)
+        ? quizDetail.missingForPublish
+        : null;
 
     return {
         isEditMode,
@@ -996,6 +1363,17 @@ export const useQuestionDetailManagement = (onSaved?: () => void) => {
         handleSubmit,
         submitSchoolBookQuiz,
         handleCancel,
+        requestCancel,
+        // Props of <QuizConfirmModal />
+        confirmDialog: {
+            open: Boolean(activeDialog),
+            title: activeDialog?.title ?? '',
+            message: activeDialog?.message ?? '',
+            buttons: activeDialog?.buttons ?? [],
+            closeAction: activeDialog?.closeAction ?? 'close',
+            onAction: handleConfirmAction,
+        },
+        missingForPublish,
         toastMessages,
         hideToast,
     };

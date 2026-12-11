@@ -14,6 +14,8 @@ import CompetitiveQuizFields from './competitive/CompetitiveQuizFields';
 import PreviousYearQuizFields from './previousYear/PreviousYearQuizFields';
 import { useQuestionDetailManagement } from './useQuestionDetailHooks';
 import { ModulePushFields } from '../../components/ModulePushFields';
+import DraftConfirmModal from './DraftConfirmModal';
+import PublishChecklist from './PublishChecklist';
 import { useFolderSelector } from './previousYear/useFolderSelectorHooks';
 import { QUIZ_TITLE_FIELD, QUIZ_ATTEMPT_FIELD, QUIZ_DESCRIPTION_FIELD, getQuizPageTitle } from './Constant';
 
@@ -82,7 +84,9 @@ const QuestionDetail = () => {
         handleImageRemove,
         applySmartOptionsPaste,
         handleSubmit,
-        handleCancel,
+        requestCancel,
+        confirmDialog,
+        missingForPublish,
         toastMessages,
         hideToast,
     } = useQuestionDetailManagement();
@@ -91,12 +95,18 @@ const QuestionDetail = () => {
 
     // Previous Year, Syllabus Wise and School Book quizzes: Folder / Sub Folder / Nested Sub Folder replace Quiz To View,
     // Course and Batch (pre-filled when editing)
-    const { getFolderFields, ...folderSelector } = useFolderSelector({
+    const { getFolderFields, getDraftFolderFields, ...folderSelector } = useFolderSelector({
         enabled: isFolderQuiz,
         initial: isEditMode && isFolderQuiz && quizDetail
             ? { folderId: quizDetail.folderId, subFolderId: quizDetail.subFolderId }
             : undefined,
     });
+
+    // Cancel / breadcrumb: a new quiz with something entered asks to keep it as a draft. The folder chosen so far goes
+    // with the draft as it is (unlike Create, nothing has to be complete).
+    const handleCancelClick = () => {
+        requestCancel({ extraFields: isFolderQuiz ? getDraftFolderFields() : undefined });
+    };
 
     // Each quiz type adds its own fields to the request
     const handleUpdateOrCreate = () => {
@@ -122,18 +132,21 @@ const QuestionDetail = () => {
         <div className="question-detail-container">
             <ToastMessages messages={toastMessages} onMessageClose={hideToast} />
             <SavingOverlay />
+            <DraftConfirmModal {...confirmDialog} />
 
             <Breadcrumbs
                 items={[
                     { label: 'Quiz', path: '/quiz' },
                     { label: pageTitle, path: '/quiz' },
                 ]}
-                onNavigate={() => handleCancel()}
+                onNavigate={() => handleCancelClick()}
             />
 
             <div className="report_main">
                 <PageTitle title={pageTitle} />
             </div>
+
+            {missingForPublish && <PublishChecklist items={missingForPublish} />}
 
             <div className="question-detail-body">
                 <div className="question-detail-form">
@@ -243,7 +256,7 @@ const QuestionDetail = () => {
                 <Button variant="secondary" className="popup-modal__button" onClick={() => setIsNegativeMarkOpen(true)} disabled={isSaving}>
                     Negative Mark
                 </Button>
-                <Button variant="secondary" className="popup-modal__button" onClick={handleCancel} disabled={isSaving}>
+                <Button variant="secondary" className="popup-modal__button" onClick={handleCancelClick} disabled={isSaving}>
                     Cancel
                 </Button>
                 <Button variant="primary" className="popup-modal__button" onClick={handleUpdateOrCreate} loading={isSaving} disabled={isSaving || isImporting}>

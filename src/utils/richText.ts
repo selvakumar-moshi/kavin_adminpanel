@@ -114,6 +114,9 @@ const copyAllowedStyles = (element: HTMLElement, clean: HTMLElement, tag: string
             // Column widths are only followed exactly in a fixed layout
             clean.style.tableLayout = 'fixed';
         }
+        // Where the table was dragged to, from the left of the text box
+        const offset = readPercent(element.style.marginLeft);
+        if (offset && Number.parseFloat(offset) < 100) clean.style.marginLeft = offset;
     }
     if (tag === 'tr') {
         const height = readRowHeight(element.style.height);

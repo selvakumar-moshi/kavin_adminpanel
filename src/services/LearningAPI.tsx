@@ -358,7 +358,7 @@ class LearningAPI {
         return Super_Sales.get('/Dashboard/counts');
     }
 
-    getQuizzes(searchTerm?: string, globalFilter?: Record<string, string>, pageNumber?: number, pageSize?: number, quizType?: string, quizToView?: string) {
+    getQuizzes(searchTerm?: string, globalFilter?: Record<string, string>, pageNumber?: number, pageSize?: number, quizType?: string, quizToView?: string, status?: string) {
         return Super_Sales.post('/quiz/search', {
             searchTerm: searchTerm || '',
             globalFilter: globalFilter || {},
@@ -367,6 +367,8 @@ class LearningAPI {
             // Only sent when a tab is active (e.g. "competitive" / "school"); other callers still get every quiz
             ...(quizType ? { quizType } : {}),
             ...(quizToView ? { quizToView } : {}),
+            // "Draft", "Published" or "All"
+            ...(status ? { status } : {}),
         });
     }
 

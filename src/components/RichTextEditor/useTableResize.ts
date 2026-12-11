@@ -2,9 +2,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   MIN_COLUMN_WIDTH,
   applyColumnWidths,
+  availableTableWidth,
   contentWidthOf,
   measureColumns,
   setRowHeight,
+  setTableOffsetPercent,
+  tableOffsetPercent,
 } from '../../utils/richTextTable';
 
 // How close (px) the pointer has to be to a border to grab it
@@ -40,6 +43,8 @@ export interface DropIndicator {
 export const MOVE_HANDLE_SIZE = 14;
 // Pointer travel (px) before a press on the move handle becomes a drag
 const MOVE_DRAG_THRESHOLD = 3;
+// A moved table this close (px) to the left edge, the centre or the right edge snaps to it
+const MOVE_SNAP = 10;
 
 interface Options {
   editorRef: React.RefObject<HTMLDivElement | null>;
@@ -165,8 +170,9 @@ export const useTableResize = ({ editorRef, wrapperRef, enabled, onResized }: Op
       const widths = [...start];
       if (isLast) {
         // The right-hand edge: the last column grows or shrinks, and the table with it (never wider than the text box)
+        // (a table moved in from the left has that much less room)
         const others = sum(start) - start[boundary];
-        widths[boundary] = clamp(start[boundary] + dx, MIN_COLUMN_WIDTH, Math.max(MIN_COLUMN_WIDTH, contentWidth - others));
+        widths[boundary] = clamp(start[boundary] + dx, MIN_COLUMN_WIDTH, Math.max(MIN_COLUMN_WIDTH, availableTableWidth(table, contentWidth) - others));
       } else {
         // A border inside the table: the columns either side share their space, the table keeps its width
         const pair = start[boundary] + start[boundary + 1];
@@ -202,8 +208,8 @@ export const useTableResize = ({ editorRef, wrapperRef, enabled, onResized }: Op
       const scaleFromY = Math.abs(dy) >= ROW_DRAG_THRESHOLD ? (startHeight + dy) / startHeight : 1;
       const scale = Math.max(minScale, Math.abs(scaleFromY - 1) > Math.abs(scaleFromX - 1) ? scaleFromY : scaleFromX);
 
-      // The width can't pass the text box; the height still follows the drag
-      const width = clamp(startWidth * scale, startColumns.length * MIN_COLUMN_WIDTH, contentWidth);
+      // The width can't pass the text box (less the room a moved table was moved in by); the height still follows the drag
+      const width = clamp(startWidth * scale, startColumns.length * MIN_COLUMN_WIDTH, Math.max(startColumns.length * MIN_COLUMN_WIDTH, availableTableWidth(table, contentWidth)));
       applyColumnWidths(table, startColumns.map((column) => column * (width / startWidth)), contentWidth);
       rows.forEach((row, index) => setRowHeight(row, startHeights[index] * scale));
     });
@@ -243,22 +249,40 @@ export const useTableResize = ({ editorRef, wrapperRef, enabled, onResized }: Op
     let dragging = false;
     let target: { before: HTMLElement | null; last: HTMLElement | null } | null = null;
 
+    // Left / right: the table slides inside the text box as the pointer moves, kept as its distance from the left edge
+    const contentWidth = contentWidthOf(editor);
+    const tableWidth = table.getBoundingClientRect().width;
+    const maxOffset = Math.max(0, contentWidth - tableWidth);
+    const startMargin = table.style.marginLeft;
+    const startOffset = (tableOffsetPercent(table) / 100) * contentWidth;
+    let offset = startOffset;
+
+    const slideTo = (dx: number) => {
+      let next = clamp(startOffset + dx, 0, maxOffset);
+      // Snaps to the left edge, the centre and the right edge
+      [0, maxOffset / 2, maxOffset].forEach((snap) => {
+        if (Math.abs(next - snap) <= MOVE_SNAP) next = snap;
+      });
+      offset = next;
+      setTableOffsetPercent(table, contentWidth > 0 ? (offset / contentWidth) * 100 : 0);
+    };
+
     const showIndicator = (y: number) => {
       target = findDropTarget(editor, moving, y);
       const wrapperRect = wrapper.getBoundingClientRect();
       const contentRect = editor.getBoundingClientRect();
       const style = getComputedStyle(editor);
       const padLeft = parseFloat(style.paddingLeft) || 0;
-      const padRight = parseFloat(style.paddingRight) || 0;
       const lineY = target.before
         ? target.before.getBoundingClientRect().top
         : target.last
           ? target.last.getBoundingClientRect().bottom
           : contentRect.top + (parseFloat(style.paddingTop) || 0);
+      // The line is as wide as the table and sits where it will land
       setDropIndicator({
         top: Math.round(lineY - wrapperRect.top) - 1,
-        left: Math.round(contentRect.left - wrapperRect.left + padLeft),
-        width: Math.max(0, Math.round(contentRect.width - padLeft - padRight)),
+        left: Math.round(contentRect.left - wrapperRect.left + padLeft + offset),
+        width: Math.max(0, Math.round(tableWidth)),
       });
     };
 
@@ -269,7 +293,9 @@ export const useTableResize = ({ editorRef, wrapperRef, enabled, onResized }: Op
         dragging = true;
         table.classList.add('rich-text-editor__table--moving');
       }
+      slideTo(event.clientX - startX);
       showIndicator(event.clientY);
+      positionCorner(table);
     };
 
     const stop = () => {
@@ -289,8 +315,13 @@ export const useTableResize = ({ editorRef, wrapperRef, enabled, onResized }: Op
       stop();
       if (!dragging || !drop) return;
       const { before } = drop;
-      // Already there: nothing to save
-      if (before === moving.nextElementSibling && moving.parentElement === editor) return;
+      const slid = table.style.marginLeft !== startMargin;
+      // Same place up / down: only a slide left / right (if any) to save
+      if (before === moving.nextElementSibling && moving.parentElement === editor) {
+        positionCorner(table);
+        if (slid) onResized();
+        return;
+      }
 
       const oldParent = moving.parentElement;
       editor.insertBefore(moving, before);
@@ -308,12 +339,14 @@ export const useTableResize = ({ editorRef, wrapperRef, enabled, onResized }: Op
       onResized();
     };
 
-    // Esc puts the table back (nothing has moved yet)
+    // Esc puts the table back where it was
     const handleKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       event.preventDefault();
       event.stopPropagation();
+      table.style.marginLeft = startMargin;
       stop();
+      positionCorner(table);
     };
 
     draggingRef.current = true;
@@ -372,7 +405,7 @@ export const useTableResize = ({ editorRef, wrapperRef, enabled, onResized }: Op
 
   return {
     corner: enabled ? handles?.corner ?? null : null,
-    /** Top-left of the hovered table: drag it to move the table up / down in the text */
+    /** Top-left of the hovered table: drag it to move the table up / down in the text and left / right in the box */
     moveHandle: enabled ? handles?.move ?? null : null,
     /** Where a dragged table will land */
     dropIndicator: enabled ? dropIndicator : null,

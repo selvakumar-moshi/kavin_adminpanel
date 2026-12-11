@@ -388,11 +388,11 @@ export const getDashboardCounts = createAsyncThunk<any, void>(
   }
 );
 
-export const getQuizzes = createAsyncThunk<any, { searchTerm?: string; globalFilter?: Record<string, string>; pageNumber?: number; pageSize?: number; quizType?: string; quizToView?: string } | undefined>(
+export const getQuizzes = createAsyncThunk<any, { searchTerm?: string; globalFilter?: Record<string, string>; pageNumber?: number; pageSize?: number; quizType?: string; quizToView?: string; status?: string } | undefined>(
     "quizManagement/getQuizzes",
     async (params, { rejectWithValue }) => {
       try {
-        const res = await learningAPI.getQuizzes(params?.searchTerm, params?.globalFilter, params?.pageNumber, params?.pageSize, params?.quizType, params?.quizToView);
+        const res = await learningAPI.getQuizzes(params?.searchTerm, params?.globalFilter, params?.pageNumber, params?.pageSize, params?.quizType, params?.quizToView, params?.status);
         return res?.data?.data;
       } catch (error: any) {
         const errorMessage = error.response?.data?.message || error.message || "Failed to fetch Quizzes";

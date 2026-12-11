@@ -6,6 +6,8 @@ import { formatDate } from '../../utils/dateUtils';
 import StatusBadge from '../../components/Table/StatusBadge';
 import { renderTruncatedCellWithTooltip } from '../../utils/tableCellRender';
 import { compareText } from './quizTableUtils';
+import { Tooltip } from 'antd';
+import { DRAFT_QUIZ_STATUS, UNTITLED_QUIZ } from './quizDraft';
 import { competitiveScopeColumns } from './competitive/columns';
 import { previousYearScopeColumns } from './previousYear/columns';
 
@@ -149,7 +151,11 @@ export interface QuizRecord {
     batchTitle?: string;
     title: string;
     description?: string | null;
+    // "Draft" or "Published"
     status: string;
+    // A draft: what is still needed before it can be published (empty = ready). Sent by every admin response.
+    missingForPublish?: string[] | null;
+    pushOnPublish?: boolean | null;
     quizToView: string;
     quizType?: string;
     quizAttempt?: number | null;
@@ -286,6 +292,29 @@ export const QUIZ_TYPE_LABELS: Record<string, string> = {
 export const getQuizPageTitle = (isEdit: boolean, quizType?: string) =>
     [isEdit ? 'Edit' : 'Add', QUIZ_TYPE_LABELS[quizType ?? ''], 'Quiz'].filter(Boolean).join(' ');
 
+// Missing items of a draft (empty when it is ready, or for a published quiz)
+export const getMissingForPublish = (quiz: QuizRecord): string[] =>
+    quiz.status === DRAFT_QUIZ_STATUS && Array.isArray(quiz.missingForPublish) ? quiz.missingForPublish : [];
+
+// Status column: a draft shows how many things are missing ("Draft · 4 items missing"), listed in a tooltip
+const QuizStatusCell = ({ quiz }: { quiz: QuizRecord }) => {
+    const missing = getMissingForPublish(quiz);
+    if (missing.length === 0) return <StatusBadge status={quiz.status} />;
+    return (
+        <Tooltip
+            title={(
+                <ul className="quiz-draft-missing-list">
+                    {missing.map((item) => <li key={item}>{item}</li>)}
+                </ul>
+            )}
+        >
+            <span className="quiz-draft-status" data-testid="quiz-draft-status">
+                <StatusBadge status={`${quiz.status} · ${missing.length} ${missing.length === 1 ? 'item' : 'items'} missing`} />
+            </span>
+        </Tooltip>
+    );
+};
+
 // The columns that differ per tab live next to that tab's code (competitive/, previousYear/)
 const getQuizScopeColumns = (quizType?: string): ITableColumn[] => {
     if (usesFolderSelector(quizType)) return previousYearScopeColumns;
@@ -302,7 +331,8 @@ export const getQuizTableColumns = (quizType?: string): ITableColumn[] => [
         key: 'title',
         searchType: 'text',
         sorter: (a: QuizRecord, b: QuizRecord) => compareText(a.title, b.title),
-        render: (title: string) => renderTruncatedCellWithTooltip(title),
+        // A draft may have been saved before a title was typed
+        render: (title: string) => renderTruncatedCellWithTooltip(title?.trim() ? title : UNTITLED_QUIZ),
     },
     {
         title: 'Quest Count',
@@ -334,7 +364,7 @@ export const getQuizTableColumns = (quizType?: string): ITableColumn[] => [
         key: 'status',
         searchType: 'text',
         sorter: (a: QuizRecord, b: QuizRecord) => compareText(a.status, b.status),
-        render: (status: string) => <StatusBadge status={status} />,
+        render: (_status: string, record: QuizRecord) => <QuizStatusCell quiz={record} />,
     },
     {
         title: 'Expiry',
@@ -350,10 +380,29 @@ export const getQuizTableColumns = (quizType?: string): ITableColumn[] => [
 // Competitive tab: Paid competitive quizzes. Free MCQ tab: every Free quiz, narrowed down by a kind dropdown.
 export const QUIZ_TAB_COMPETITIVE = 'competitive';
 export const QUIZ_TAB_FREE = 'free';
+// Every Draft, whatever its type
+export const QUIZ_TAB_DRAFTS = 'drafts';
 
 export const Quiz_TAB_ITEMS = [
     { key: QUIZ_TAB_COMPETITIVE, label: 'Competitive' },
     { key: QUIZ_TAB_FREE, label: 'Free MCQ' },
+    { key: QUIZ_TAB_DRAFTS, label: 'Drafts' },
+];
+
+// `status` of the search request: the Drafts tab lists only drafts, the other tabs everything
+export const QUIZ_SEARCH_STATUS_ALL = 'All';
+
+// Drafts tab: the type of each quiz, then the columns every quiz has (course / batch where it has them)
+export const getDraftTableColumns = (): ITableColumn[] => [
+    {
+        title: 'Type',
+        dataIndex: 'quizType',
+        key: 'quizType',
+        searchType: 'text',
+        sorter: (a: QuizRecord, b: QuizRecord) => compareText(a.quizType, b.quizType),
+        render: (quizType: string) => QUIZ_TYPE_LABELS[quizType] || quizType || '-',
+    },
+    ...getQuizTableColumns().filter((column) => !['publishedAt', 'isExpired'].includes(column.key as string)),
 ];
 
 export const QUIZ_TO_VIEW_FREE = 'Free';
@@ -374,12 +423,15 @@ export const FREE_QUIZ_KINDS = [
 export interface QuizScope {
     quizType: string;
     quizToView: string;
+    status: string;
 }
 
-// What the list asks for (search payload) and what Add Quiz creates, for the tab / kind being viewed
+// What the list asks for (search payload) and what Add Quiz creates, for the tab / kind being viewed.
+// The Drafts tab asks for every type (no quizType / quizToView).
 export const getQuizScope = (tab: string, freeKind: string): QuizScope => {
-    if (tab !== QUIZ_TAB_FREE) return { quizType: 'competitive', quizToView: QUIZ_TO_VIEW_PAID };
-    return { quizType: freeKind, quizToView: QUIZ_TO_VIEW_FREE };
+    if (tab === QUIZ_TAB_DRAFTS) return { quizType: '', quizToView: '', status: DRAFT_QUIZ_STATUS };
+    if (tab !== QUIZ_TAB_FREE) return { quizType: 'competitive', quizToView: QUIZ_TO_VIEW_PAID, status: QUIZ_SEARCH_STATUS_ALL };
+    return { quizType: freeKind, quizToView: QUIZ_TO_VIEW_FREE, status: QUIZ_SEARCH_STATUS_ALL };
 };
 
 // The reverse: which tab (and kind) a quiz belongs to, to reopen the list where the user came from

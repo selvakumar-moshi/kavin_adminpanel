@@ -17,6 +17,48 @@
   }
 }
 
+// Edit form of a Draft: what is still missing before it can be published
+.quiz-publish-checklist {
+  flex: 0 0 auto;
+  max-height: 120px;
+  overflow-y: auto;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border: 1px solid #ffd591;
+  border-radius: 8px;
+  background: #fff7e6;
+  font-size: 13px;
+  color: #614700;
+
+  &__title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+  }
+
+  &__list {
+    margin: 6px 0 0;
+    padding-left: 26px;
+  }
+
+  &--ready {
+    border-color: #b7eb8f;
+    background: #f6ffed;
+    color: #135200;
+  }
+}
+
+// Quiz table: "Draft · 4 items missing" (the list is in its tooltip)
+.quiz-draft-status {
+  cursor: help;
+}
+
+.quiz-draft-missing-list {
+  margin: 0;
+  padding-left: 16px;
+}
+
 .question-detail-container {
   display: flex;
   flex-direction: column;

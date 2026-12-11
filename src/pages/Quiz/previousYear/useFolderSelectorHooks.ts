@@ -125,7 +125,11 @@ export const useFolderSelector = ({ enabled = true, initial }: FolderSelectorOpt
         options = chosen.subFolders ?? [];
     }
 
+    // Whether the admin changed the folder / a level on this form (a draft only sends the folder when it did)
+    const [touched, setTouched] = useState(false);
+
     const handleFolderChange = (value: string | string[]) => {
+        setTouched(true);
         setFolderId(toValue(value));
         setPath([]);
         setErrors({});
@@ -133,6 +137,7 @@ export const useFolderSelector = ({ enabled = true, initial }: FolderSelectorOpt
 
     // Choosing a level clears everything below it
     const handleLevelChange = (index: number, value: string | string[]) => {
+        setTouched(true);
         setPath((prev) => [...prev.slice(0, index), toValue(value)]);
         setErrors((prev) => ({ ...prev, [`level${index}`]: '' }));
     };
@@ -154,6 +159,14 @@ export const useFolderSelector = ({ enabled = true, initial }: FolderSelectorOpt
         return { folderId, ...(deepestId ? { subFolderId: deepestId } : {}) };
     };
 
+    // A draft keeps whatever is chosen so far, without the checks: the folder and the deepest level picked.
+    // Undefined when the admin has not changed the folder on this form.
+    const getDraftFolderFields = (): Record<string, string> | undefined => {
+        if (!touched) return undefined;
+        const picked = levels.filter((level) => level.value);
+        return { folderId, subFolderId: picked.length > 0 ? picked[picked.length - 1].value : '' };
+    };
+
     return {
         folderId,
         folderOptions: folders.map((item) => ({ value: item.id, label: item.name })),
@@ -166,5 +179,6 @@ export const useFolderSelector = ({ enabled = true, initial }: FolderSelectorOpt
         handleFolderChange,
         handleLevelChange,
         getFolderFields,
+        getDraftFolderFields,
     };
 };

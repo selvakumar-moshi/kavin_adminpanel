@@ -11,6 +11,7 @@ import PreviousYearQuizFields from '../previousYear/PreviousYearQuizFields';
 import { useFolderSelector } from '../previousYear/useFolderSelectorHooks';
 import { useQuestionDetailManagement } from '../useQuestionDetailHooks';
 import { ModulePushFields } from '../../../components/ModulePushFields';
+import DraftConfirmModal from '../DraftConfirmModal';
 import { QUIZ_TITLE_FIELD, QUIZ_ATTEMPT_FIELD, QUIZ_DESCRIPTION_FIELD, QUIZ_TYPE_SCHOOL, getQuizPageTitle } from '../Constant';
 
 // "Add School Quiz": the breadcrumb and the page title
@@ -19,15 +20,19 @@ const ADD_TITLE = getQuizPageTitle(false, QUIZ_TYPE_SCHOOL);
 export interface SchoolBookQuizProps {
     /** Closes the form and returns to the quiz list */
     onCancel: () => void;
-    /** Called once the quiz has been created (the host closes the form and refreshes the list) */
-    onCreated: () => void;
+    /** Called once the quiz has been created, or saved as a Draft from Cancel (the host closes the form and refreshes the list) */
+    onCreated: (asDraft?: boolean) => void;
 }
 
 // Add Quiz form for the "School Book Revision" tab, rendered inside the Quiz page (no route of its own)
 const SchoolBookQuiz = ({ onCancel, onCreated }: SchoolBookQuizProps) => {
     // Same Folder / Sub Folder / Nested Sub Folder selection as a Previous Year quiz
-    const { getFolderFields, ...folderSelector } = useFolderSelector();
-    const handleCancel = onCancel;
+    const { getFolderFields, getDraftFolderFields, ...folderSelector } = useFolderSelector();
+
+    // Cancel / breadcrumb: something entered asks to keep it as a draft (with the folder chosen so far); otherwise the form closes
+    const handleCancel = () => {
+        requestCancel({ extraFields: getDraftFolderFields(), leave: onCancel });
+    };
 
     // Questions editor + Word import share their state and behaviour with the regular Add Quiz page
     const {
@@ -67,9 +72,11 @@ const SchoolBookQuiz = ({ onCancel, onCreated }: SchoolBookQuizProps) => {
         applySmartOptionsPaste,
         submitSchoolBookQuiz,
         modulePushFieldProps,
+        requestCancel,
+        confirmDialog,
         toastMessages,
         hideToast,
-    } = useQuestionDetailManagement(onCreated);
+    } = useQuestionDetailManagement(onCreated, { schoolBook: true });
 
     // Every selector that is showing must be chosen before the questions are checked and the quiz is created
     const handleCreate = () => {
@@ -82,6 +89,7 @@ const SchoolBookQuiz = ({ onCancel, onCreated }: SchoolBookQuizProps) => {
         <div className="question-detail-container">
             <ToastMessages messages={toastMessages} onMessageClose={hideToast} />
             <SavingOverlay />
+            <DraftConfirmModal {...confirmDialog} />
 
             {/* Embedded form (the URL stays /quiz), so the second item uses a placeholder path to be the "current" one
                 and clicking "Quiz" closes the form instead of navigating */}

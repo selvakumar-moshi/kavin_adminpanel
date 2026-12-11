@@ -6,7 +6,7 @@ import type { RootState } from '../../services/Store';
 import { getQuizzes, deleteQuiz, publishQuiz, copyQuiz, getBatches, getCourses } from '../../services/LearningAction';
 import type { QuizRecord } from './Constant';
 import type { BatchRecord, CourseRecord } from '../Course/Constant';
-import { getQuizTableColumns, isCourseLessQuizType, dayjsToISOString, QUIZ_SEARCH_INPUT_FIELDS, QUIZ_TO_VIEW_PAID, DEFAULT_FREE_KIND, getQuizScope, getTabForQuiz, usesFolderSelector, Quiz_TAB_ITEMS } from './Constant';
+import { getQuizTableColumns, getDraftTableColumns, isCourseLessQuizType, dayjsToISOString, QUIZ_SEARCH_INPUT_FIELDS, QUIZ_TO_VIEW_PAID, DEFAULT_FREE_KIND, QUIZ_TAB_DRAFTS, getQuizScope, getTabForQuiz, usesFolderSelector, Quiz_TAB_ITEMS } from './Constant';
 import { usePersistedTab } from '../../utils/tabStorage';
 import { QUIZ_FILTER_FIELDS } from '../../utils/filterUtils';
 import { useClientSideTableSortSearch } from '../../components/Table/useColumnSortSearch';
@@ -37,14 +37,18 @@ export const useQuizManagement = () => {
     // Two tabs: Competitive (Paid) and Free MCQ. The Free MCQ tab has a dropdown for the kind of free quiz (Daily by
     // default). Coming back from the Add / Edit Quiz page, that quiz's type and view are passed in, so the list opens
     // on the tab (and kind) it belongs to.
-    const returnedState = location.state as { quizType?: string; quizToView?: string } | null;
-    const [initialScope] = useState(() => getTabForQuiz(returnedState?.quizType, returnedState?.quizToView));
+    const returnedState = location.state as { quizType?: string; quizToView?: string; returnTab?: string } | null;
+    // A quiz opened from the Drafts tab comes back to the Drafts tab
+    const [initialScope] = useState(() => (returnedState?.returnTab === QUIZ_TAB_DRAFTS
+        ? { tab: QUIZ_TAB_DRAFTS, freeKind: '' }
+        : getTabForQuiz(returnedState?.quizType, returnedState?.quizToView)));
     // Remembered per route too; a tab passed in by the Add / Edit Quiz page wins over the stored one
-    const hasReturnedScope = Boolean(returnedState?.quizType);
+    const hasReturnedScope = Boolean(returnedState?.quizType || returnedState?.returnTab);
     const [activeTab, setActiveTab] = usePersistedTab('tab', initialScope.tab, Quiz_TAB_ITEMS.map((item) => item.key), hasReturnedScope);
-    const [freeKind, setFreeKind] = usePersistedTab('freeKind', initialScope.freeKind || DEFAULT_FREE_KIND, undefined, hasReturnedScope);
-    // What the search API is asked for (`quizType` + `quizToView`) and which columns the table shows
-    const { quizType: listQuizType, quizToView: listQuizToView } = getQuizScope(activeTab, freeKind);
+    const [freeKind, setFreeKind] = usePersistedTab('freeKind', initialScope.freeKind || DEFAULT_FREE_KIND, undefined, hasReturnedScope && initialScope.tab !== QUIZ_TAB_DRAFTS);
+    const isDraftsTab = activeTab === QUIZ_TAB_DRAFTS;
+    // What the search API is asked for (`quizType` + `quizToView` + `status`) and which columns the table shows
+    const { quizType: listQuizType, quizToView: listQuizToView, status: listStatus } = getQuizScope(activeTab, freeKind);
     const [isFilterDropdownOpen, setIsFilterDropdownOpen] = useState(false);
     const [appliedFilters, setAppliedFilters] = useState<Record<string, string>>({});
     const activeFilterCount = Object.values(appliedFilters).filter(value => value && value.trim() !== '').length;
@@ -58,7 +62,9 @@ export const useQuizManagement = () => {
     const totalQuizzes: number = QuizzesData?.totalCount ?? 0;
     const loading = apiStatus.QuizzesData?.loading || false;
     // Folder based and Daily quizzes have no course / batch to copy into
-    const copyHasCourseBatch = !usesFolderSelector(listQuizType) && !isCourseLessQuizType(listQuizType);
+    // (on the Drafts tab, the quiz being copied decides, as that tab lists every type)
+    const copyQuizType = isDraftsTab ? selectedQuiz?.quizType : listQuizType;
+    const copyHasCourseBatch = !usesFolderSelector(copyQuizType) && !isCourseLessQuizType(copyQuizType);
     const copyCourseOptions = (Array.isArray(CoursesData) ? (CoursesData as CourseRecord[]) : [])
         .map((course) => ({ value: course.id, label: course.courseName }));
     const copyBatchOptions = (Array.isArray(BatchesData?.items) ? (BatchesData.items as BatchRecord[]) : [])
@@ -77,12 +83,14 @@ export const useQuizManagement = () => {
         applyToData,
     } = useClientSideTableSortSearch();
 
-    const displayQuizzes = applyToData(quizzesArray, getQuizTableColumns(listQuizType));
+    // The Drafts tab lists every type of quiz, with a Type column
+    const tableColumns = isDraftsTab ? getDraftTableColumns() : getQuizTableColumns(listQuizType);
+    const displayQuizzes = applyToData(quizzesArray, tableColumns);
 
     // Search/filter/tab changes always start back at page 1
     useEffect(() => {
         setCurrentPage(1);
-    }, [searchValue, appliedFilters, listQuizType, listQuizToView]);
+    }, [searchValue, appliedFilters, listQuizType, listQuizToView, listStatus]);
 
     useEffect(() => {
         dispatch(getQuizzes({
@@ -92,8 +100,9 @@ export const useQuizManagement = () => {
             pageSize,
             quizType: listQuizType,
             quizToView: listQuizToView,
+            status: listStatus,
         }) as any);
-    }, [dispatch, currentPage, pageSize, searchValue, appliedFilters, listQuizType, listQuizToView]);
+    }, [dispatch, currentPage, pageSize, searchValue, appliedFilters, listQuizType, listQuizToView, listStatus]);
 
     // Picks up a success toast handed off via navigation state (e.g. from the Create/Edit Quiz
     // page, which unmounts immediately on navigate and can't keep its own toast alive long enough).
@@ -156,6 +165,7 @@ export const useQuizManagement = () => {
                 pageSize,
                 quizType: listQuizType,
             quizToView: listQuizToView,
+            status: listStatus,
             }) as any);
         }
 
@@ -163,7 +173,7 @@ export const useQuizManagement = () => {
             showError(apiStatus.QuizzesData.error);
             setOperationType(null);
         }
-    }, [apiStatus.QuizzesData, operationType, showSuccess, showError, dispatch, currentPage, pageSize, searchValue, appliedFilters, listQuizType, listQuizToView]);
+    }, [apiStatus.QuizzesData, operationType, showSuccess, showError, dispatch, currentPage, pageSize, searchValue, appliedFilters, listQuizType, listQuizToView, listStatus]);
 
     // A quiz was created from the embedded School Book Revision form: confirm it and reload the list
     // Reloads the current page of the list (after a bulk delete)
@@ -175,11 +185,13 @@ export const useQuizManagement = () => {
             pageSize,
             quizType: listQuizType,
             quizToView: listQuizToView,
+            status: listStatus,
         }) as any);
     };
 
-    const handleSchoolQuizCreated = () => {
-        showSuccess('Quiz created successfully!');
+    // `asDraft`: it was saved from Cancel as a Draft
+    const handleSchoolQuizCreated = (asDraft = false) => {
+        showSuccess(asDraft ? 'Saved as draft' : 'Quiz created successfully!');
         dispatch(getQuizzes({
             searchTerm: searchValue.trim() || undefined,
             globalFilter: appliedFilters,
@@ -187,6 +199,7 @@ export const useQuizManagement = () => {
             pageSize,
             quizType: listQuizType,
             quizToView: listQuizToView,
+            status: listStatus,
         }) as any);
     };
 
@@ -201,7 +214,8 @@ export const useQuizManagement = () => {
         setFreeKind(Array.isArray(value) ? value[0] || DEFAULT_FREE_KIND : value || DEFAULT_FREE_KIND);
     };
     const openEditQuiz = (quiz: QuizRecord) => {
-        navigate(`/quiz/${quiz.id}`);
+        // The edit page brings the admin back to this tab when it is the Drafts tab
+        navigate(`/quiz/${quiz.id}`, { state: isDraftsTab ? { returnTab: QUIZ_TAB_DRAFTS } : undefined });
     };
 
     const openDeleteModal = (quiz: QuizRecord) => {
@@ -268,10 +282,12 @@ export const useQuizManagement = () => {
         setCopyCourseId(quiz.courseId || '');
         setCopyBatchId('');
         // Copies keep the view of the tab being looked at (Competitive = Paid, Free MCQ = Free), so it isn't asked for
-        setCopyQuizToView(listQuizToView);
+        // (the Drafts tab has no view of its own: the copy keeps the quiz's)
+        setCopyQuizToView(listQuizToView || quiz.quizToView);
         setCopyErrors({});
         setIsCopyModalVisible(true);
-        if (copyHasCourseBatch) {
+        const quizTypeOfCopy = isDraftsTab ? quiz.quizType : listQuizType;
+        if (!usesFolderSelector(quizTypeOfCopy) && !isCourseLessQuizType(quizTypeOfCopy)) {
             dispatch(getCourses() as any);
             if (quiz.courseId) {
                 dispatch(getBatches({ courseId: quiz.courseId, pageSize: 100 }) as any);
@@ -388,6 +404,8 @@ export const useQuizManagement = () => {
         activeTab,
         setActiveTab,
         listQuizType,
+        isDraftsTab,
+        tableColumns,
         freeKind,
         handleFreeKindChange,
         openCreateQuiz,

@@ -159,6 +159,22 @@ export const applyColumnWidths = (table: HTMLTableElement, columnWidths: number[
     });
 };
 
+// How far a table was moved in from the left of the text box (margin-left, a percentage of the text box width)
+export const tableOffsetPercent = (table: HTMLTableElement): number => {
+    const value = table.style.marginLeft.trim();
+    const percent = Number.parseFloat(value);
+    return value.endsWith('%') && percent > 0 ? percent : 0;
+};
+
+export const setTableOffsetPercent = (table: HTMLTableElement, percent: number) => {
+    if (percent >= 0.5) table.style.marginLeft = formatPercent(Math.min(percent, 99));
+    else table.style.removeProperty('margin-left');
+};
+
+// The widest the table can be: the text box, less the room it was moved in from the left
+export const availableTableWidth = (table: HTMLTableElement, contentWidth: number): number =>
+    contentWidth * (1 - tableOffsetPercent(table) / 100);
+
 export const setRowHeight = (row: HTMLTableRowElement, height: number) => {
     row.style.height = `${Math.round(Math.max(height, MIN_ROW_HEIGHT))}px`;
 };

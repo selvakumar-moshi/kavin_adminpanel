@@ -16,7 +16,8 @@ import ToastMessages from '../../components/ToastMessages';
 import PageTitle from '../../components/PageTitle';
 import { useQuizManagement } from './useQuizHooks';
 import SchoolBookQuiz from './schoolBook/SchoolBookQuiz';
-import { getQuizTableColumns, QUIZ_PUBLISH_DATE_FIELDS, QUIZ_PUBLISH_EXPIRE_FIELD, QUIZ_COPY_TITLE_FIELD, QUIZ_TO_VIEW_PAID, QUIZ_TAB_FREE, QUIZ_TYPE_SCHOOL, isCourseLessQuizType, FREE_QUIZ_KINDS, usesFolderSelector, flattenQuizQuestions, type QuizRecord, Quiz_TAB_ITEMS } from './Constant';
+import { UNTITLED_QUIZ } from './quizDraft';
+import { getMissingForPublish, QUIZ_PUBLISH_DATE_FIELDS, QUIZ_PUBLISH_EXPIRE_FIELD, QUIZ_COPY_TITLE_FIELD, QUIZ_TO_VIEW_PAID, QUIZ_TAB_FREE, QUIZ_TYPE_SCHOOL, isCourseLessQuizType, FREE_QUIZ_KINDS, usesFolderSelector, flattenQuizQuestions, type QuizRecord, Quiz_TAB_ITEMS } from './Constant';
 import add_Icon from '../../assets/add_Icon.svg';
 import filter_Icon from '../../assets/filter_Icon.svg';
 import NoDataFound from '../../components/NoDataFound/NoDataFound';
@@ -75,6 +76,8 @@ const Quiz = () => {
         activeTab,
         setActiveTab,
         listQuizType,
+        isDraftsTab,
+        tableColumns,
         freeKind,
         handleFreeKindChange,
         openCreateQuiz,
@@ -102,7 +105,7 @@ const Quiz = () => {
         noun: ['quiz', 'quizzes'],
     });
 
-    const baseColumns = withSortAndSearch(getQuizTableColumns(listQuizType), {
+    const baseColumns = withSortAndSearch(tableColumns, {
         sortState,
         onSort: handleSort,
         openSearchColumn,
@@ -121,7 +124,8 @@ const Quiz = () => {
             render: (_: unknown, record: QuizRecord) => (
                 <ActionIcons
                     actions={['view', 'publish', 'copy', 'edit', 'delete']}
-                    disabledActions={record.status === 'Published' ? ['publish'] : []}
+                    // Publish only once nothing is missing (the server refuses an incomplete quiz anyway)
+                    disabledActions={record.status === 'Published' || getMissingForPublish(record).length > 0 ? ['publish'] : []}
                     onActionClick={(action) => {
                         if (action.toLowerCase() === 'view') {
                             setPreviewQuiz(record);
@@ -145,9 +149,9 @@ const Quiz = () => {
         return (
             <SchoolBookQuiz
                 onCancel={() => setShowSchoolQuizForm(false)}
-                onCreated={() => {
+                onCreated={(asDraft) => {
                     setShowSchoolQuizForm(false);
-                    handleSchoolQuizCreated();
+                    handleSchoolQuizCreated(asDraft);
                 }}
             />
         );
@@ -166,9 +170,12 @@ const Quiz = () => {
                 <PageTitle title="Quiz" />
                 <div className="bulk-header-actions">
                     <BulkDeleteBar {...bulkDelete.barProps} />
-                    <Button icon={<img src={add_Icon} alt="add-icon" />} variant="primary" className="page-title__button" onClick={listQuizType === QUIZ_TYPE_SCHOOL ? () => setShowSchoolQuizForm(true) : openCreateQuiz}>
-                        Add Quiz
-                    </Button>
+                    {/* Drafts are made from the other tabs (a draft needs a type) */}
+                    {!isDraftsTab && (
+                        <Button icon={<img src={add_Icon} alt="add-icon" />} variant="primary" className="page-title__button" onClick={listQuizType === QUIZ_TYPE_SCHOOL ? () => setShowSchoolQuizForm(true) : openCreateQuiz}>
+                            Add Quiz
+                        </Button>
+                    )}
                 </div>
             </div>
 
@@ -243,7 +250,7 @@ const Quiz = () => {
                 minHeight={100}
             >
                 <div className="popup-modal__content-content-text">
-                    Are you sure you want to delete the quiz <b>"{selectedQuiz?.title}"</b>?
+                    Are you sure you want to delete the quiz <b>"{selectedQuiz?.title || UNTITLED_QUIZ}"</b>?
                 </div>
             </PopupModal>
 
@@ -264,7 +271,7 @@ const Quiz = () => {
                 maxHeight="calc(100vh - 200px)"
             >
                 <div className="popup-modal__content-content-text">
-                    Are you sure you want to publish the quiz <b>"{selectedQuiz?.title}"</b>? Once published, students can attempt it.
+                    Are you sure you want to publish the quiz <b>"{selectedQuiz?.title || UNTITLED_QUIZ}"</b>? Once published, students can attempt it.
                 </div>
                 <div style={{ padding: '0 8px' }}>
                     {/* Optional: when the quiz starts, ends and expires (date & time) */}
