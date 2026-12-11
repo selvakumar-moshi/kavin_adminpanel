@@ -6,6 +6,7 @@ import {
   UnderlineOutlined,
   LinkOutlined,
   TableOutlined,
+  DragOutlined,
   InsertRowBelowOutlined,
   InsertRowRightOutlined,
   DeleteRowOutlined,
@@ -485,6 +486,26 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
                     style={{ top: tableResize.corner.top, left: tableResize.corner.left }}
                     onMouseDown={tableResize.onCornerMouseDown}
                     title="Drag to resize the table"
+                    aria-hidden="true"
+                  />
+                )}
+                {tableResize.moveHandle && (
+                  // Drag to move the table up / down in the text (outside the editable content, so it is never saved)
+                  <span
+                    className="rich-text-editor__table-move"
+                    style={{ top: tableResize.moveHandle.top, left: tableResize.moveHandle.left }}
+                    onMouseDown={tableResize.onMoveHandleMouseDown}
+                    title="Drag to move the table"
+                    aria-hidden="true"
+                    data-testid="rich-text-table-move"
+                  >
+                    <DragOutlined />
+                  </span>
+                )}
+                {tableResize.dropIndicator && (
+                  <span
+                    className="rich-text-editor__table-drop"
+                    style={{ top: tableResize.dropIndicator.top, left: tableResize.dropIndicator.left, width: tableResize.dropIndicator.width }}
                     aria-hidden="true"
                   />
                 )}

@@ -175,6 +175,43 @@
   }
 }
 
+// The handle at the top-left corner of a hovered table: drag it to move the table (like Word)
+.rich-text-editor__table-move {
+  position: absolute;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border: 1px solid #8c8c8c;
+  border-radius: 2px;
+  background: #fff;
+  color: #595959;
+  font-size: 10px;
+  cursor: move;
+
+  &:hover {
+    border-color: #ec7d16;
+    color: #ec7d16;
+  }
+}
+
+// Where a dragged table will land
+.rich-text-editor__table-drop {
+  position: absolute;
+  z-index: 3;
+  height: 2px;
+  border-radius: 1px;
+  background: #ec7d16;
+  pointer-events: none;
+}
+
+// The table being dragged is dimmed
+.rich-text-editor__content table.rich-text-editor__table--moving {
+  opacity: 0.5;
+}
+
 // While a table border is being dragged, no text is selected
 .rich-text-editor-resizing,
 .rich-text-editor-resizing * {
