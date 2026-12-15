@@ -521,17 +521,19 @@ class LearningAPI {
         });
     }
 
-    searchSyllabusMaterials(searchTerm?: string, folderId?: string, subFolderId?: string, pageNumber?: number, pageSize?: number) {
+    // `syllabusType`: "video", "study" or "all" (the default, every type)
+    searchSyllabusMaterials(searchTerm?: string, folderId?: string, subFolderId?: string, pageNumber?: number, pageSize?: number, syllabusType = 'all') {
         return Super_Sales.post('/SyllabusMaterial/search', {
             searchTerm: searchTerm || '',
             folderId: folderId || '',
             subFolderId: subFolderId || '',
             pageNumber: pageNumber || 1,
             pageSize: pageSize || 10,
+            syllabusType,
         });
     }
 
-    // Sent as multipart form data: title, description, folderId, subFolderId and the PDF as `file`
+    // Sent as multipart form data: title, description, folderId, subFolderId, syllabusType, link and the PDF as `file`
     createSyllabusMaterial(formData: FormData) {
         return Super_Sales.post('/SyllabusMaterial', formData, {
             headers: {

@@ -14,7 +14,8 @@ import NoDataFound from '../../components/NoDataFound/NoDataFound';
 import PreviousYearQuizFields from '../Quiz/previousYear/PreviousYearQuizFields';
 import { useSyllabusMaterialManagement } from './useSyllabusMaterialHooks';
 import { ModulePushFields } from '../../components/ModulePushFields';
-import { SYLLABUS_MATERIAL_TEXT_FIELDS, MATERIAL_DESCRIPTION_FIELD, getSyllabusMaterialTableColumns, type SyllabusMaterialProps, type SyllabusMaterialRecord } from './Constants';
+import DropdownField from '../../components/DropdownField/DropdownField';
+import { SYLLABUS_MATERIAL_TEXT_FIELDS, MATERIAL_DESCRIPTION_FIELD, SYLLABUS_TYPE_FIELD, SYLLABUS_LINK_FIELD, SYLLABUS_TYPE_STUDY, SYLLABUS_TYPE_VIDEO, getSyllabusMaterialTableColumns, type SyllabusMaterialProps, type SyllabusMaterialRecord } from './Constants';
 import add_Icon from '../../assets/add_Icon.svg';
 import { BulkDeleteBar, useBulkDelete } from '../../components/BulkDelete';
 
@@ -49,6 +50,7 @@ const SyllabusMaterial: React.FC<SyllabusMaterialProps> = ({ searchTerm = '' }) 
         openDeleteModal,
         closeDeleteModal,
         handleInputChange,
+        handleDropdownChange,
         handleFileChange,
         handleSubmit,
         handleDeleteConfirm,
@@ -185,24 +187,44 @@ const SyllabusMaterial: React.FC<SyllabusMaterialProps> = ({ searchTerm = '' }) 
                         onLevelChange={folderSelector.handleLevelChange}
                     />
                     <ModulePushFields {...modulePushFieldProps} disabled={isSaving} />
-                    {selectedMaterial && fileList.length === 0 && !replacingFile ? (
-                        <FileUploadDisplay
-                            label="PDF File"
-                            fileName={selectedMaterial.pdfFileName}
-                            onDelete={() => setReplacingFile(true)}
-                        />
-                    ) : (
-                        <FileUploadSection
-                            label="PDF File"
-                            required={!selectedMaterial}
-                            acceptedFormats="PDF"
-                            allowedExtensions={['.pdf']}
-                            fileList={fileList}
-                            onFileChange={handleFileChange}
+                    <DropdownField
+                        fields={SYLLABUS_TYPE_FIELD}
+                        values={formValues}
+                        errors={formErrors}
+                        onChange={handleDropdownChange}
+                    />
+                    {/* Video: a link instead of a file. Study: the PDF. */}
+                    {formValues.syllabusType === SYLLABUS_TYPE_VIDEO && (
+                        <InputFields
+                            fields={SYLLABUS_LINK_FIELD}
+                            values={formValues}
+                            errors={formErrors}
+                            onChange={handleInputChange}
+                            disabled={isSaving}
                         />
                     )}
-                    {formErrors.file && (
-                        <div className="form-fields-section__error-message">{formErrors.file}</div>
+                    {formValues.syllabusType === SYLLABUS_TYPE_STUDY && (
+                        <>
+                            {selectedMaterial?.pdfFileName && fileList.length === 0 && !replacingFile ? (
+                                <FileUploadDisplay
+                                    label="PDF File"
+                                    fileName={selectedMaterial.pdfFileName}
+                                    onDelete={() => setReplacingFile(true)}
+                                />
+                            ) : (
+                                <FileUploadSection
+                                    label="PDF File"
+                                    required={!selectedMaterial?.pdfFileName}
+                                    acceptedFormats="PDF"
+                                    allowedExtensions={['.pdf']}
+                                    fileList={fileList}
+                                    onFileChange={handleFileChange}
+                                />
+                            )}
+                            {formErrors.file && (
+                                <div className="form-fields-section__error-message">{formErrors.file}</div>
+                            )}
+                        </>
                     )}
                 </div>
             </PopupModal>

@@ -5,9 +5,15 @@ import { useClientSideTableSortSearch } from '../../components/Table/useColumnSo
 import { useFolderSelector } from '../Quiz/previousYear/useFolderSelectorHooks';
 import superSalesAPI from '../../services/LearningAPI';
 import { useModulePush } from '../../components/ModulePushFields';
-import { getSyllabusMaterialTableColumns, type SyllabusMaterialRecord } from './Constants';
+import { getSyllabusMaterialTableColumns, SYLLABUS_TYPE_ALL, SYLLABUS_TYPE_STUDY, SYLLABUS_TYPE_VIDEO, type SyllabusMaterialRecord } from './Constants';
 
 const errorText = (error: any, fallback: string) => error?.response?.data?.message || error?.message || fallback;
+
+// A video link has to be a web address: YouTube, Google Meet (meet.google.com/abc-defg-hij) or any other site.
+// "https://" may be left off; it is added before saving.
+const WEB_LINK_PATTERN = /^(https?:\/\/)?([a-z0-9-]+\.)+[a-z]{2,}(:\d+)?(\/\S*)?$/i;
+const isWebLink = (value: string) => WEB_LINK_PATTERN.test(value.trim());
+const withScheme = (value: string) => (/^https?:\/\//i.test(value) ? value : `https://${value}`);
 
 export const useSyllabusMaterialManagement = (searchTerm = '') => {
     const { messages: toastMessages, showSuccess, showError, hideToast } = useToastMessages();
@@ -57,7 +63,8 @@ export const useSyllabusMaterialManagement = (searchTerm = '') => {
         const requestId = ++latestRequestRef.current;
         setLoading(true);
         try {
-            const res = await superSalesAPI.searchSyllabusMaterials(searchTerm.trim(), '', '', currentPage, pageSize);
+            // The table lists every syllabus type
+            const res = await superSalesAPI.searchSyllabusMaterials(searchTerm.trim(), '', '', currentPage, pageSize, SYLLABUS_TYPE_ALL);
             if (requestId !== latestRequestRef.current) return;
             const data = res?.data?.data;
             setRecords(Array.isArray(data?.items) ? data.items : []);
@@ -108,6 +115,21 @@ export const useSyllabusMaterialManagement = (searchTerm = '') => {
         }
     };
 
+    // Syllabus Type decides whether a link or a PDF is asked for, so the other one's error no longer applies
+    const handleDropdownChange = (name: string, value: string | string[]) => {
+        const stringValue = Array.isArray(value) ? value[0] || '' : value;
+        setFormValues((prev) => ({ ...prev, [name]: stringValue }));
+        if (name === 'syllabusType') {
+            setFormErrors((prev) => {
+                const next = { ...prev };
+                delete next.syllabusType;
+                delete next.link;
+                delete next.file;
+                return next;
+            });
+        }
+    };
+
     const handleFileChange = (files: UploadFile[]) => {
         setFileList(files);
         if (formErrors.file) {
@@ -137,7 +159,13 @@ export const useSyllabusMaterialManagement = (searchTerm = '') => {
     const openEditModal = (material: SyllabusMaterialRecord) => {
         setSelectedMaterial(material);
         modulePush.reset(material);
-        setFormValues({ title: material.title || '', description: material.description || '' });
+        setFormValues({
+            title: material.title || '',
+            description: material.description || '',
+            // A material saved before Syllabus Type existed is a PDF
+            syllabusType: material.syllabusType || SYLLABUS_TYPE_STUDY,
+            link: material.link || '',
+        });
         setFormErrors({});
         setFileList([]);
         setIsModalVisible(true);
@@ -163,7 +191,17 @@ export const useSyllabusMaterialManagement = (searchTerm = '') => {
         const errors: Record<string, string> = {};
         const titleError = validateTitle(formValues.title || '');
         if (titleError) errors.title = titleError;
-        if (!selectedMaterial && fileList.length === 0) errors.file = 'PDF file is required';
+        const syllabusType = formValues.syllabusType || '';
+        const isVideo = syllabusType === SYLLABUS_TYPE_VIDEO;
+        const link = (formValues.link || '').trim();
+        if (!syllabusType) errors.syllabusType = 'Syllabus type is required';
+        if (isVideo) {
+            if (!link) errors.link = 'Link is required';
+            else if (!isWebLink(link)) errors.link = 'Enter a valid link, e.g. https://meet.google.com/abc-defg-hij';
+        } else if (syllabusType && fileList.length === 0 && !selectedMaterial?.pdfFileName) {
+            // A PDF is needed unless the material being edited already has one
+            errors.file = 'PDF file is required';
+        }
         setFormErrors(errors);
 
         // Run the folder check too, so every missing field shows at once
@@ -174,9 +212,12 @@ export const useSyllabusMaterialManagement = (searchTerm = '') => {
         formData.append('title', formValues.title.trim());
         formData.append('description', (formValues.description || '').trim());
         Object.entries(folderFields).forEach(([name, value]) => formData.append(name, value));
+        formData.append('syllabusType', syllabusType);
+        // A video sends its link; study material sends its PDF (and no link)
+        formData.append('link', isVideo ? withScheme(link) : '');
         modulePush.appendTo(formData);
         const file = fileList[0]?.originFileObj;
-        if (file) formData.append('file', file);
+        if (file && !isVideo) formData.append('file', file);
 
         setIsSaving(true);
         try {
@@ -217,6 +258,8 @@ export const useSyllabusMaterialManagement = (searchTerm = '') => {
         ? (
             (formValues.title || '') !== (selectedMaterial.title || '') ||
             (formValues.description || '') !== (selectedMaterial.description || '') ||
+            (formValues.syllabusType || '') !== (selectedMaterial.syllabusType || SYLLABUS_TYPE_STUDY) ||
+            (formValues.link || '') !== (selectedMaterial.link || '') ||
             folderSelector.folderId !== (selectedMaterial.folderId || '') ||
             (Boolean(deepestLevel) && deepestLevel.value !== (selectedMaterial.subFolderId || '')) ||
             fileList.length > 0 ||
@@ -225,6 +268,8 @@ export const useSyllabusMaterialManagement = (searchTerm = '') => {
         : (
             Boolean(formValues.title?.trim()) ||
             Boolean(formValues.description?.trim()) ||
+            Boolean(formValues.syllabusType) ||
+            Boolean(formValues.link?.trim()) ||
             Boolean(folderSelector.folderId) ||
             fileList.length > 0 ||
             modulePush.hasChanges()
@@ -262,6 +307,7 @@ export const useSyllabusMaterialManagement = (searchTerm = '') => {
         openDeleteModal,
         closeDeleteModal,
         handleInputChange,
+        handleDropdownChange,
         handleFileChange,
         handleSubmit,
         handleDeleteConfirm,

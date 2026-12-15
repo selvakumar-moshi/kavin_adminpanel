@@ -271,6 +271,9 @@ export interface SyllabusMaterialRecord {
     pdfUrl: string;
     pdfKey?: string;
     pdfFileName: string;
+    // "video" (opens `link`) or "study" (the PDF)
+    syllabusType?: string | null;
+    link?: string | null;
     folderName?: string | null;
     subFolderName?: string | null;
     /** e.g. "6th/part-1/lesson-1" */
@@ -288,6 +291,38 @@ export const SYLLABUS_MATERIAL_TEXT_FIELDS = [
         name: 'title',
         label: 'Title',
         placeholder: 'Enter title',
+        required: true,
+        type: 'text' as const,
+    },
+];
+
+// Syllabus Type: a video (a link) or study material (a PDF file)
+export const SYLLABUS_TYPE_VIDEO = 'video';
+export const SYLLABUS_TYPE_STUDY = 'study';
+// What the list asks for: every type
+export const SYLLABUS_TYPE_ALL = 'all';
+
+export const SYLLABUS_TYPE_OPTIONS = [
+    { value: SYLLABUS_TYPE_VIDEO, label: 'Video' },
+    { value: SYLLABUS_TYPE_STUDY, label: 'Study' },
+];
+
+export const SYLLABUS_TYPE_FIELD = [
+    {
+        name: 'syllabusType',
+        label: 'Syllabus Type',
+        placeholder: 'Select syllabus type',
+        required: true,
+        options: SYLLABUS_TYPE_OPTIONS,
+        allowClear: false,
+    },
+];
+
+export const SYLLABUS_LINK_FIELD = [
+    {
+        name: 'link',
+        label: 'Link',
+        placeholder: 'Enter YouTube or Google Meet link',
         required: true,
         type: 'text' as const,
     },
@@ -319,14 +354,32 @@ export const getSyllabusMaterialTableColumns = (): ITableColumn[] => [
         render: (_: string | null, record: SyllabusMaterialRecord) => renderTruncatedCellWithTooltip(record.subFolderPath || record.subFolderName),
     },
     {
-        title: 'PDF',
+        title: 'Type',
+        dataIndex: 'syllabusType',
+        key: 'syllabusType',
+        searchType: 'text',
+        sorter: (a: SyllabusMaterialRecord, b: SyllabusMaterialRecord) => compareText(a.syllabusType, b.syllabusType),
+        render: (value: string | null) => SYLLABUS_TYPE_OPTIONS.find((option) => option.value === value)?.label || value || '-',
+    },
+    {
+        // A video opens its link, study material its PDF
+        title: 'Material',
         dataIndex: 'pdfUrl',
         key: 'pdfUrl',
-        render: (pdfUrl: string) => (
-            <a href={pdfUrl} target="_blank" rel="noopener noreferrer">
-                <FilePdfOutlined /> View
-            </a>
-        ),
+        render: (pdfUrl: string, record: SyllabusMaterialRecord) => {
+            if (record.syllabusType === SYLLABUS_TYPE_VIDEO) {
+                return record.link ? (
+                    <a href={record.link} target="_blank" rel="noopener noreferrer">
+                        <PlayCircleOutlined /> Watch
+                    </a>
+                ) : '-';
+            }
+            return pdfUrl ? (
+                <a href={pdfUrl} target="_blank" rel="noopener noreferrer">
+                    <FilePdfOutlined /> View
+                </a>
+            ) : '-';
+        },
     },
     {
         title: 'Created At',
