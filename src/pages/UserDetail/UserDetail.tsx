@@ -16,6 +16,7 @@ import { usePageBodyClass } from '../../utils/pageBodyClass';
 import { useResetPassword } from '../Users/useResetPassword';
 import ResetPasswordModals from '../Users/ResetPasswordModals';
 import PaymentSlider from './PaymentSlider';
+import { ExcessRefundModal, ExcessRefundPanel, ExcessRefundPill } from './ExcessRefund';
 import { usePersistedTab } from '../../utils/tabStorage';
 import type { UserSyllabusMaterial } from './Constants';
 import { EDIT_USER_FIELDS, EDIT_USER_MODE_OPTIONS, EDIT_USER_PAYMENT_REQUIRED_OPTIONS, EDIT_USER_REASON_FIELDS, TRANSFER_MODE, ENROLLMENT_STATUS_OPTIONS, DISTRICT_OPTIONS, UserDetailMainTabs, SYLLABUS_PAYMENT_STATUS_OPTIONS, COURSE_DETAILS_TAB_KEY, SYLLABUS_DETAILS_TAB_KEY } from './Constants';
@@ -29,7 +30,7 @@ import manage_acc_Icon from "../../assets/manage_acc_Icon.svg";
 import arrow_drop_down_Icon from "../../assets/arrow_drop_down_Icon.svg";
 import arrow_drop_right_Icon from "../../assets/arrow_drop_right_Icon.svg";
 import NoDataFound from '../../components/NoDataFound/NoDataFound';
-import { richValueToHtml, sanitizeRichText, richTextToPlain } from '../../utils/richText';
+import { richTextToPlain } from '../../utils/richText';
 
 /** Applied to document.body while this page is shown; user.scss targets this. */
 const USER_DETAIL_PAGE_BODY_CLASS = 'user-detail-page';
@@ -125,6 +126,16 @@ const UserDetail = () => {
         handleStatusChange,
         updatingPaymentId,
         handlePaymentStatusChange,
+        refundTarget,
+        refundReference,
+        refundSendPush,
+        refundError,
+        isRefunding,
+        openRefundModal,
+        closeRefundModal,
+        handleRefundReferenceChange,
+        setRefundSendPush,
+        handleRefundSubmit,
         toastMessages,
         showError,
         hideToast,
@@ -357,6 +368,7 @@ const UserDetail = () => {
                                         {Number(course.pendingAmount ?? 0) > 0 && (
                                             <span className="payment-card__amount payment-card__amount--pending">Pending ₹{Number(course.pendingAmount).toLocaleString()}</span>
                                         )}
+                                        <ExcessRefundPill info={course} />
                                         <div className="user-course__payment-status" onClick={(e) => e.stopPropagation()}>
                                             <span className="user-detail__info-item-label2">Payment Status:</span>
                                             {/* Any status can be changed later, so the dropdown is always shown */}
@@ -404,6 +416,12 @@ const UserDetail = () => {
                                             {course.transferReason && renderDetail('Transfer Reason', course.transferReason)}
                                         </dl>
 
+                                    <ExcessRefundPanel
+                                        info={course}
+                                        target={{ kind: 'enrollment', id: course.enrollmentId, name: course.batchTitle ? `${course.courseName} - ${course.batchTitle}` : course.courseName }}
+                                        onProcess={openRefundModal}
+                                    />
+
                                     {(course.payments || []).length > 0 && <PaymentSlider payments={course.payments || []} />}
 
                                     {/* The course's materials */}
@@ -422,9 +440,6 @@ const UserDetail = () => {
                                                             <a href={paper.pdfUrl} target="_blank" rel="noopener noreferrer">
                                                                 {paper.title}
                                                             </a>
-                                                            {paper.description && (
-                                                                <div className='user-detail-course__materials-desc rich-text-content' dangerouslySetInnerHTML={{ __html: `— ${sanitizeRichText(richValueToHtml(paper.description))}` }} />
-                                                            )}
                                                         </div>
                                                     ))}
                                                 </ul>
@@ -454,9 +469,6 @@ const UserDetail = () => {
                                                             <a href={material.pdfUrl} target="_blank" rel="noopener noreferrer">
                                                                 {material.title}
                                                             </a>
-                                                            {material.description && (
-                                                                <div className='user-detail-course__materials-desc rich-text-content' dangerouslySetInnerHTML={{ __html: `— ${sanitizeRichText(richValueToHtml(material.description))}` }} />
-                                                            )}
                                                         </div>
                                                     ))}
                                                 </ul>
@@ -498,6 +510,7 @@ const UserDetail = () => {
                                             {Number(payment.pendingAmount ?? 0) > 0 && (
                                                 <span className="payment-card__amount payment-card__amount--pending">Pending ₹{Number(payment.pendingAmount).toLocaleString()}</span>
                                             )}
+                                            <ExcessRefundPill info={payment} />
                                             <div className="user-course__payment-status" onClick={(e) => e.stopPropagation()}>
                                                 <span className="user-detail__info-item-label2">Payment Status:</span>
                                                 {renderPaymentStatus(payment.paymentStatus, payment)}
@@ -517,6 +530,11 @@ const UserDetail = () => {
                                                     {renderDetail('Verified At', payment.verifiedAt ? formatDate(payment.verifiedAt) : null)}
                                                     {renderDetail('Paid On', payment.createdAt ? formatDate(payment.createdAt) : null)}
                                                 </dl>
+                                                <ExcessRefundPanel
+                                                    info={payment}
+                                                    target={{ kind: 'syllabus', id: payment.paymentId, name: payment.planTitle }}
+                                                    onProcess={openRefundModal}
+                                                />
                                                 {(payment.payments || []).length > 0 && <PaymentSlider payments={payment.payments || []} />}
                                                 {renderPaymentMaterials(materialsOfPayment(payment.folderId))}
                                             </div>
@@ -763,6 +781,18 @@ const UserDetail = () => {
                         Are you sure you want to change the verified payment status? Do you want to continue?
                     </div>
                 </PopupModal>
+
+                <ExcessRefundModal
+                    target={refundTarget}
+                    reference={refundReference}
+                    sendPush={refundSendPush}
+                    error={refundError}
+                    saving={isRefunding}
+                    onReferenceChange={handleRefundReferenceChange}
+                    onSendPushChange={setRefundSendPush}
+                    onClose={closeRefundModal}
+                    onSubmit={handleRefundSubmit}
+                />
 
                 <ResetPasswordModals reset={resetPassword} />
 

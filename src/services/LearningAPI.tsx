@@ -20,6 +20,13 @@ const buildSyllabusWiseFormData = (payload: SyllabusWisePayload, options?: { ima
 };
 
 // A Syllabus Wise plan given to a user on Edit User
+// PUT /Enrollment/{enrollmentId}/refund and PUT /SyllabusWise/payments/{paymentId}/refund
+export interface RefundPayload {
+    refundStatus: string;
+    refundReference: string;
+    sendPush: boolean;
+}
+
 export interface UserSyllabusEntry {
     planId: string;
     paymentRequired: boolean;
@@ -214,6 +221,15 @@ class LearningAPI {
 
     updateSyllabusWisePaymentStatus(paymentId: string, paymentStatus: string) {
         return Super_Sales.put(`/SyllabusWise/payments/${paymentId}/status`, { paymentStatus, sendPush: true });
+    }
+
+    // Excess payment refunds: marks the extra amount a user paid as refunded, with the refund's transaction reference
+    refundEnrollmentExcess(enrollmentId: string, payload: RefundPayload) {
+        return Super_Sales.put(`/Enrollment/${enrollmentId}/refund`, payload);
+    }
+
+    refundSyllabusWiseExcess(paymentId: string, payload: RefundPayload) {
+        return Super_Sales.put(`/SyllabusWise/payments/${paymentId}/refund`, payload);
     }
 
     // `courseType` ("All" / "Paid" / "Free") is only sent when given; other callers still get every course

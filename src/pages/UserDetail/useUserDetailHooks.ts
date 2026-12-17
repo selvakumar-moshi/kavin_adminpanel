@@ -5,7 +5,7 @@ import { useToastMessages } from '../../components/ToastMessages/useToastMessage
 import type { RootState } from '../../services/Store';
 import { getUserById, updateUser, updateEnrollmentStatus, getCourses } from '../../services/LearningAction';
 import superSalesAPI from '../../services/LearningAPI';
-import { flattenEnrollments, TRANSFER_MODE, type UserDetailRecord } from './Constants';
+import { flattenEnrollments, TRANSFER_MODE, REFUND_STATUS_COMPLETED, type RefundTarget, type UserDetailRecord } from './Constants';
 import { EDIT_USER_VALIDATION_RULES } from '../../utils/validationUtils';
 import type { CourseRecord, BatchRecord } from '../Course/Constant';
 
@@ -161,7 +161,9 @@ export const useUserDetailManagement = () => {
         setBatchesLoadingByCourse(prev => ({ ...prev, [courseId]: true }));
         try {
             const res = await superSalesAPI.getBatches(courseId, undefined, undefined, 1, 100);
-            setBatchesByCourse(prev => ({ ...prev, [courseId]: res?.data?.data?.items || [] }));
+            // An expired batch can't be joined any more, so it is left out of the dropdown
+            const items: BatchRecord[] = res?.data?.data?.items || [];
+            setBatchesByCourse(prev => ({ ...prev, [courseId]: items.filter((batch) => batch.isExpired !== true) }));
         } catch {
             setBatchesByCourse(prev => ({ ...prev, [courseId]: [] }));
         } finally {
@@ -308,6 +310,56 @@ export const useUserDetailManagement = () => {
         }
     };
 
+    // Excess payment refund: the enrollment / Syllabus Wise payment being refunded, and the modal's inputs. Nothing is
+    // called until the admin confirms in the modal.
+    const [refundTarget, setRefundTarget] = useState<RefundTarget | null>(null);
+    const [refundReference, setRefundReference] = useState('');
+    const [refundSendPush, setRefundSendPush] = useState(true);
+    const [refundError, setRefundError] = useState('');
+    const [isRefunding, setIsRefunding] = useState(false);
+
+    const openRefundModal = (target: RefundTarget) => {
+        setRefundTarget(target);
+        setRefundReference('');
+        setRefundSendPush(true);
+        setRefundError('');
+    };
+
+    const closeRefundModal = () => {
+        if (isRefunding) return;
+        setRefundTarget(null);
+    };
+
+    const handleRefundReferenceChange = (value: string) => {
+        setRefundReference(value);
+        if (value.trim()) setRefundError('');
+    };
+
+    const handleRefundSubmit = async () => {
+        if (!refundTarget || isRefunding) return;
+        const reference = refundReference.trim();
+        if (!reference) {
+            setRefundError('Refund transaction reference is required');
+            return;
+        }
+        const payload = { refundStatus: REFUND_STATUS_COMPLETED, refundReference: reference, sendPush: refundSendPush };
+        setIsRefunding(true);
+        try {
+            const res = refundTarget.kind === 'enrollment'
+                ? await superSalesAPI.refundEnrollmentExcess(refundTarget.id, payload)
+                : await superSalesAPI.refundSyllabusWiseExcess(refundTarget.id, payload);
+            showSuccess(res?.data?.message || 'Refund recorded successfully');
+            setRefundTarget(null);
+            // Reload so the card shows the refund as the server has it
+            if (id) dispatch(getUserById(id) as any);
+        } catch (error: any) {
+            // The modal stays open with what was typed, so the admin can retry
+            showError(error?.response?.data?.message || error?.message || 'Failed to record the refund');
+        } finally {
+            setIsRefunding(false);
+        }
+    };
+
     const handleStatusChange = (enrollmentId: string, status: string) => {
         setUpdatingEnrollmentId(enrollmentId);
         dispatch(updateEnrollmentStatus({ enrollmentId, status, paymentMethod: '', transactionReference: '' }) as any);
@@ -364,6 +416,16 @@ export const useUserDetailManagement = () => {
         handleStatusChange,
         updatingPaymentId,
         handlePaymentStatusChange,
+        refundTarget,
+        refundReference,
+        refundSendPush,
+        refundError,
+        isRefunding,
+        openRefundModal,
+        closeRefundModal,
+        handleRefundReferenceChange,
+        setRefundSendPush,
+        handleRefundSubmit,
         toastMessages,
         showError,
         hideToast,

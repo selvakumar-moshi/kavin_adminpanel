@@ -46,6 +46,12 @@ export interface CourseBatchEnrollment {
     amount: number;
     paidAmount?: number;
     pendingAmount?: number;
+    // Excess payment: what was paid over the amount, and whether it has been refunded
+    excessAmount?: number;
+    refundStatus?: string | null;
+    refundedAmount?: number | null;
+    refundReference?: string | null;
+    refundedAt?: string | null;
     payments?: BatchPayment[];
     paymentMethod: string | null;
     transactionReference: string | null;
@@ -110,6 +116,12 @@ export interface SyllabusWisePayment {
     amount: number;
     paidAmount?: number;
     pendingAmount?: number;
+    // Excess payment: what was paid over the amount, and whether it has been refunded
+    excessAmount?: number;
+    refundStatus?: string | null;
+    refundedAmount?: number | null;
+    refundReference?: string | null;
+    refundedAt?: string | null;
     // The payments (installments) made towards the plan
     payments?: BatchPayment[];
     paymentMethod: string | null;
@@ -245,4 +257,29 @@ export const SYLLABUS_DETAILS_TAB_KEY = 'syllabusDetails';
 export const UserDetailMainTabs = [
     { key: COURSE_DETAILS_TAB_KEY, label: 'Course Details' },
     { key: SYLLABUS_DETAILS_TAB_KEY, label: 'Syllabus Details' },
+];
+
+// Excess payment refund (PUT /Enrollment/{id}/refund, PUT /SyllabusWise/payments/{id}/refund)
+export const REFUND_STATUS_PENDING = 'Pending';
+export const REFUND_STATUS_COMPLETED = 'Completed';
+
+// What a refund card needs, whether it belongs to a course enrollment or a Syllabus Wise payment
+export interface RefundTarget {
+    kind: 'enrollment' | 'syllabus';
+    id: string;
+    name: string;
+    amount: number;
+    paidAmount: number;
+    excessAmount: number;
+}
+
+export const REFUND_REFERENCE_FIELD = [
+    {
+        name: 'refundReference',
+        label: 'Refund Transaction Reference',
+        placeholder: 'e.g. UPI ref 1234',
+        required: true,
+        type: 'text' as const,
+        maxLength: 100,
+    },
 ];
