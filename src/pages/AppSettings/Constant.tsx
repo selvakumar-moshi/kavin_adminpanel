@@ -149,11 +149,37 @@ export const toFormValues = (data?: Partial<AppSettingsResponse> | null): AppSet
     gpayPhoneNumber: data?.googlePayment?.phoneNumber || '',
 });
 
-// The banner URL to keep ('' removes it) and the read-only counts, sent back as they were loaded
+// ---------------------------------------------------------------- Banners
+
+export const MAX_BANNERS = 10;
+export const BANNER_IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp'];
+export const BANNER_IMAGE_MAX_SIZE_MB = 5;
+
+// One banner in the list: a saved one (savedUrl) or a newly picked image (file, shown from previewUrl until it is uploaded)
+export interface BannerItem {
+    key: string;
+    savedUrl?: string;
+    file?: File;
+    previewUrl?: string;
+}
+
+let bannerKeySeed = 0;
+export const newBannerItem = ({ savedUrl, file }: { savedUrl?: string; file?: File }): BannerItem => ({
+    key: `banner-${Date.now()}-${bannerKeySeed++}`,
+    savedUrl,
+    file,
+    previewUrl: file ? URL.createObjectURL(file) : undefined,
+});
+
+// The saved banners from GET /AppSettings: a list, or (from a server not yet updated) a single URL
+export const toBannerUrls = (value: unknown): string[] =>
+    (Array.isArray(value) ? value : [value]).filter((url): url is string => typeof url === 'string' && url.trim() !== '');
+
+// The saved banners to keep (their order is the order shown) and the read-only counts, sent back as they were loaded
 export const toPayload = (
     values: AppSettingsFormValues,
     passedRows: PassedStudentRow[],
-    bannerUrl: string,
+    bannerUrl: string[],
     stats: AppSettingsReadonlyStats,
 ): AppSettingsPayload => {
     const text = (name: string) => (values[name] || '').trim();

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import superSalesAPI from '../../services/LearningAPI';
 import { ALL_FILTER, type BookOrderRecord } from './Constant';
+import { REFUND_STATUS_COMPLETED, type RefundTarget } from '../UserDetail/Constants';
 
 const errorText = (error: any, fallback: string) => error?.response?.data?.message || error?.message || fallback;
 
@@ -10,7 +11,8 @@ interface Toasts {
 }
 
 // Orders tab: every student's Paid / Sale book orders; the admin verifies or rejects the payment and, for a Sale book,
-// moves it through Processing, Shipped (with courier details) and Delivered. The student gets a push for each change.
+// moves it to Packed and Shipped (with courier details); the student confirms delivery. The student gets a push for each
+// change. An overpaid order's excess is refunded with the same popup as a course / syllabus refund.
 export const useBookStallOrders = ({ showSuccess, showError }: Toasts, active: boolean) => {
     const [records, setRecords] = useState<BookOrderRecord[]>([]);
     const [total, setTotal] = useState(0);
@@ -121,6 +123,58 @@ export const useBookStallOrders = ({ showSuccess, showError }: Toasts, active: b
         }
     };
 
+    // Excess payment refund: the admin sends the money back first, then records it here with the refund's reference
+    const [refundTarget, setRefundTarget] = useState<RefundTarget | null>(null);
+    const [refundReference, setRefundReference] = useState('');
+    const [refundSendPush, setRefundSendPush] = useState(true);
+    const [refundError, setRefundError] = useState('');
+    const [isRefunding, setIsRefunding] = useState(false);
+
+    const openRefundModal = (target: RefundTarget) => {
+        setRefundTarget(target);
+        setRefundReference('');
+        setRefundSendPush(true);
+        setRefundError('');
+    };
+
+    const closeRefundModal = () => {
+        if (!isRefunding) setRefundTarget(null);
+    };
+
+    const handleRefundReferenceChange = (value: string) => {
+        setRefundReference(value);
+        if (value.trim()) setRefundError('');
+    };
+
+    const handleRefundSubmit = async () => {
+        if (!refundTarget || isRefunding) return;
+        const reference = refundReference.trim();
+        if (!reference) {
+            setRefundError('Refund transaction reference is required');
+            return;
+        }
+        setIsRefunding(true);
+        try {
+            const res = await superSalesAPI.refundBookStallOrderExcess(refundTarget.id, {
+                refundStatus: REFUND_STATUS_COMPLETED,
+                refundReference: reference,
+                sendPush: refundSendPush,
+            });
+            const saved: BookOrderRecord | undefined = res?.data?.data;
+            const pushNote = saved?.sendPush && saved?.pushStatus && saved.pushStatus !== 'Sent' && saved?.pushMessage
+                ? ` (push: ${saved.pushMessage})` : '';
+            showSuccess((res?.data?.message || 'Refund recorded successfully') + pushNote);
+            setRefundTarget(null);
+            // The open order shows the refund straight away; the list is reloaded for its tags
+            if (saved) setSelected((current) => (current && current.orderId === saved.orderId ? { ...current, ...saved } : current));
+            await loadRecords();
+        } catch (err: any) {
+            setRefundError(errorText(err, 'Failed to record the refund'));
+        } finally {
+            setIsRefunding(false);
+        }
+    };
+
     return {
         records,
         total,
@@ -154,5 +208,16 @@ export const useBookStallOrders = ({ showSuccess, showError }: Toasts, active: b
         error,
         canSave,
         handleSave,
+
+        refundTarget,
+        refundReference,
+        refundSendPush,
+        refundError,
+        isRefunding,
+        openRefundModal,
+        closeRefundModal,
+        handleRefundReferenceChange,
+        setRefundSendPush,
+        handleRefundSubmit,
     };
 };

@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import { Tag } from 'antd';
 import { formatDate } from '../../utils/dateUtils';
 import { formatAmount, renderScreenshot, renderStatus, renderType, type BookOrderRecord } from './Constant';
+import { ExcessRefundPanel } from '../UserDetail/ExcessRefund';
+import type { RefundTarget } from '../UserDetail/Constants';
 
 // One labelled value inside a section
 const Field = ({ label, children, wide }: { label: string; children: ReactNode; wide?: boolean }) => (
@@ -21,8 +23,9 @@ const Section = ({ title, extra, children }: { title: string; extra?: ReactNode;
     </section>
 );
 
-// The read-only part of the Order Details popup: a summary header, then Student, Payment, Payment history and Delivery
-const OrderDetails = ({ order }: { order: BookOrderRecord }) => {
+// The read-only part of the Order Details popup: a summary header, then Student, Payment (with the excess refund),
+// Payment history and Delivery. onRefund opens the shared "Process Refund" popup
+const OrderDetails = ({ order, onRefund }: { order: BookOrderRecord; onRefund: (target: RefundTarget) => void }) => {
     const pending = Number(order.pendingAmount ?? 0);
     const excess = Number(order.excessAmount ?? 0);
     const hasAddress = Boolean(order.deliveryName || order.deliveryPhone || order.deliveryAddress || order.deliveryPincode);
@@ -89,8 +92,15 @@ const OrderDetails = ({ order }: { order: BookOrderRecord }) => {
                         {formatAmount(pending)} is still to be paid - the payment can be approved once the full price is paid.
                     </div>
                 )}
+                {/* Overpaid: the same refund card as a course / syllabus payment - Process Refund until it is recorded */}
                 {excess > 0 && (
-                    <div className="order-details__hint">The student has paid {formatAmount(excess)} more than the book price.</div>
+                    <div className="order-details__refund">
+                        <ExcessRefundPanel
+                            info={{ ...order, paidAmount: order.paidAmount ?? 0 }}
+                            target={{ kind: 'bookOrder', id: order.orderId, name: order.bookTitle || 'Book' }}
+                            onProcess={onRefund}
+                        />
+                    </div>
                 )}
             </Section>
 

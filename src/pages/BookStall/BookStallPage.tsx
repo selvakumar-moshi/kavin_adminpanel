@@ -23,6 +23,7 @@ import { useBookStallBooks } from './useBookStallBooks';
 import { useBookStallOrders } from './useBookStallOrders';
 import InsideImagesUpload from './InsideImagesUpload';
 import OrderDetails from './OrderDetails';
+import { ExcessRefundModal } from '../UserDetail/ExcessRefund';
 import {
     BOOK_AMOUNT_FIELDS,
     BOOK_COVER_IMAGE_LABEL,
@@ -250,7 +251,8 @@ const BookStallPage = () => {
                         />
                     )}
 
-                    {books.isSale && (
+                    {/* Sample pages of a Paid or Sale book */}
+                    {books.hasSamples && (
                         <>
                             <ImageUploadField label={BOOK_SAMPLE_FRONT_IMAGE_LABEL} disabled={books.isSaving} {...books.frontImageProps} />
                             <InsideImagesUpload
@@ -311,7 +313,7 @@ const BookStallPage = () => {
             >
                 {order && (
                     <div className="book-stall__order">
-                        <OrderDetails order={order} />
+                        <OrderDetails order={order} onRefund={orders.openRefundModal} />
 
                         {/* Update status: the next step, its reason / courier details, and the push */}
                         <section className="order-details__section order-details__section--action">
@@ -359,6 +361,19 @@ const BookStallPage = () => {
                     </div>
                 )}
             </PopupModal>
+
+            {/* Excess payment refund of the open order (shared with the user page) */}
+            <ExcessRefundModal
+                target={orders.refundTarget}
+                reference={orders.refundReference}
+                sendPush={orders.refundSendPush}
+                error={orders.refundError}
+                saving={orders.isRefunding}
+                onReferenceChange={orders.handleRefundReferenceChange}
+                onSendPushChange={orders.setRefundSendPush}
+                onClose={orders.closeRefundModal}
+                onSubmit={orders.handleRefundSubmit}
+            />
         </div>
     );
 };

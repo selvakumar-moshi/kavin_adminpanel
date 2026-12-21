@@ -13,12 +13,15 @@ import PageTitle from '../../components/PageTitle';
 import NoDataFound from '../../components/NoDataFound/NoDataFound';
 import { useSyllabusWise } from './useSyllabusWise';
 import ImageUploadField from '../ImageUploadField';
+import FileUploadSection from '../FileUploadSection/FileUploadSection';
+import FileUploadDisplay from '../FileUploadDisplay/FileUploadDisplay';
 import {
     getSyllabusTableColumns,
     SYLLABUS_INPUT_FIELDS,
     SYLLABUS_DESCRIPTION_FIELD,
     SYLLABUS_AMOUNT_FIELD,
     SYLLABUS_FOLDER_FIELD,
+    SYLLABUS_FILE_FIELD,
     type SyllabusRecord,
 } from './Constant';
 import add_Icon from '../../assets/add_Icon.svg';
@@ -61,6 +64,10 @@ const SyllabusWise = ({ pageTitle, tabs }: SyllabusWiseProps) => {
         formErrors,
         hasFormChanges,
         planImageProps,
+        pdfList,
+        setPdfList,
+        hasSavedFile,
+        removeSavedFile,
         openCreateModal,
         openEditModal,
         closeModal,
@@ -228,6 +235,23 @@ const SyllabusWise = ({ pageTitle, tabs }: SyllabusWiseProps) => {
                         onChange={(_, value) => handleInputChange('folderId', value)}
                     />
                     <ImageUploadField label="Syllabus Image" disabled={isSaving} {...planImageProps} />
+                    {/* The saved PDF (delete to remove or replace it), else the picker for a new one */}
+                    {hasSavedFile && pdfList.length === 0 ? (
+                        <FileUploadDisplay
+                            label={SYLLABUS_FILE_FIELD.label}
+                            fileName={selectedRecord?.fileName || SYLLABUS_FILE_FIELD.label}
+                            onDelete={removeSavedFile}
+                        />
+                    ) : (
+                        <FileUploadSection
+                            label={SYLLABUS_FILE_FIELD.label}
+                            maxSize={SYLLABUS_FILE_FIELD.maxSize}
+                            acceptedFormats={SYLLABUS_FILE_FIELD.acceptedFormats}
+                            allowedExtensions={SYLLABUS_FILE_FIELD.allowedExtensions}
+                            fileList={pdfList}
+                            onFileChange={setPdfList}
+                        />
+                    )}
                 </div>
             </PopupModal>
 

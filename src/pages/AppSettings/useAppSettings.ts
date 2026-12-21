@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { UploadFile } from 'antd';
 import { useToastMessages } from '../../components/ToastMessages/useToastMessages';
 import superSalesAPI, { type AppSettingsResponse } from '../../services/LearningAPI';
 import {
     APP_SETTINGS_FIELD_NAMES,
     newPassedRow,
+    newBannerItem,
+    toBannerUrls,
+    type BannerItem,
     passedRowsSignature,
     sanitizeMark,
     toPassedRows,
@@ -31,10 +33,9 @@ export const useAppSettings = () => {
     const [exists, setExists] = useState(false);
     // Counts the server works out (shown, never sent)
     const [readonlyStats, setReadonlyStats] = useState<AppSettingsReadonlyStats>(() => toReadonlyStats());
-    // The banner: the saved one (bannerUrl), a newly picked image, and whether the saved one was removed
-    const [savedBannerUrl, setSavedBannerUrl] = useState('');
-    const [bannerFileList, setBannerFileList] = useState<UploadFile[]>([]);
-    const [bannerRemoved, setBannerRemoved] = useState(false);
+    // The banners: the list shown (saved ones and newly picked images), and the saved URLs it started from
+    const [banners, setBanners] = useState<BannerItem[]>([]);
+    const [savedBannerUrls, setSavedBannerUrls] = useState<string[]>([]);
     // Total Passed: any number of name + mark rows, and what is saved for them
     const [passedRows, setPassedRows] = useState<PassedStudentRow[]>(() => [newPassedRow()]);
     const [savedPassedSignature, setSavedPassedSignature] = useState(() => passedRowsSignature([]));
@@ -46,15 +47,15 @@ export const useAppSettings = () => {
         setFormValues(values);
         setSavedValues(values);
         setReadonlyStats(toReadonlyStats(data));
-        setSavedBannerUrl(data?.bannerUrl || '');
-        setBannerFileList([]);
-        setBannerRemoved(false);
+        const bannerUrls = toBannerUrls(data?.bannerUrl);
+        setSavedBannerUrls(bannerUrls);
+        setBanners(bannerUrls.map((url) => newBannerItem({ savedUrl: url })));
         const rows = toPassedRows(data);
         // An empty list starts with one blank row to fill in
         setPassedRows(rows.length ? rows : [newPassedRow()]);
         setSavedPassedSignature(passedRowsSignature(rows));
         setPassedErrors({});
-        setExists(Boolean(data) && (APP_SETTINGS_FIELD_NAMES.some((name) => values[name]) || Boolean(data?.bannerUrl) || rows.length > 0));
+        setExists(Boolean(data) && (APP_SETTINGS_FIELD_NAMES.some((name) => values[name]) || bannerUrls.length > 0 || rows.length > 0));
     }, []);
 
     const addPassedRow = () => setPassedRows((prev) => [...prev, newPassedRow()]);
@@ -113,15 +114,16 @@ export const useAppSettings = () => {
         });
     };
 
-    const bannerFile = bannerFileList[0]?.originFileObj as File | undefined;
-    // The saved banner goes when it was removed and no other image was picked in its place
-    const removeBanner = Boolean(savedBannerUrl) && bannerRemoved && !bannerFile;
+    // Saved banners still in the list (in their order), and the new images to upload after them
+    const keptBannerUrls = banners.filter((b) => b.savedUrl).map((b) => b.savedUrl as string);
+    const newBannerFiles = banners.filter((b) => b.file).map((b) => b.file as File);
+    const bannersChanged = keptBannerUrls.join('\n') !== savedBannerUrls.join('\n');
 
-    // The settings themselves (sent by POST / PUT /AppSettings); a new banner image is uploaded on its own
-    const settingsChanged = removeBanner || passedRowsSignature(passedRows) !== savedPassedSignature || APP_SETTINGS_FIELD_NAMES.some(
+    // The settings themselves (sent by POST / PUT /AppSettings, including which saved banners stay); new images are uploaded on their own
+    const settingsChanged = bannersChanged || passedRowsSignature(passedRows) !== savedPassedSignature || APP_SETTINGS_FIELD_NAMES.some(
         (name) => (formValues[name] || '').trim() !== (savedValues[name] || '').trim()
     );
-    const hasChanges = Boolean(bannerFile) || settingsChanged;
+    const hasChanges = newBannerFiles.length > 0 || settingsChanged;
 
     const handleSave = async () => {
         const errors: Record<string, string> = {};
@@ -136,23 +138,23 @@ export const useAppSettings = () => {
 
         setIsSaving(true);
         try {
-            // 1. The settings: POST the first time (creates them), PUT afterwards. bannerUrl '' removes the saved banner.
-            const payload = toPayload(formValues, passedRows, removeBanner ? '' : savedBannerUrl, readonlyStats);
+            // 1. The settings: POST the first time (creates them), PUT afterwards. bannerUrl lists the saved banners to keep.
+            const payload = toPayload(formValues, passedRows, keptBannerUrls, readonlyStats);
             if (!exists) await superSalesAPI.createAppSettings(payload);
             else if (settingsChanged) await superSalesAPI.updateAppSettings(payload);
 
-            // 2. A newly picked banner image goes to POST /AppSettings/banner, once the settings exist
-            if (bannerFile) {
+            // 2. Newly picked banner images go to POST /AppSettings/banner (all in one request), once the settings exist
+            if (newBannerFiles.length) {
                 try {
-                    await superSalesAPI.uploadAppSettingsBanner(bannerFile);
+                    await superSalesAPI.uploadAppSettingsBanners(newBannerFiles);
                 } catch (error: any) {
-                    showError(error?.response?.data?.message || error?.message || 'Settings saved, but the banner image failed to upload');
-                    // The settings did save: reload them, keeping the picked image so the upload can be tried again
+                    showError(error?.response?.data?.message || error?.message || 'Settings saved, but the banner images failed to upload');
+                    // The settings did save: reload them, keeping the picked images so the upload can be tried again
                     try {
                         const res = await superSalesAPI.getAppSettings();
-                        const pickedBanner = bannerFileList;
+                        const picked = banners.filter((b) => b.file);
                         applySettings(res.data?.data);
-                        setBannerFileList(pickedBanner);
+                        setBanners((current) => [...current, ...picked]);
                     } catch {
                         setExists(true);
                     }
@@ -187,11 +189,9 @@ export const useAppSettings = () => {
         handleInputChange,
         handleSave,
         readonlyStats,
-        savedBannerUrl,
-        bannerFileList,
-        setBannerFileList,
-        bannerRemoved,
-        removeSavedBanner: () => setBannerRemoved(true),
+        banners,
+        setBanners,
+        showError,
         passedRows,
         passedErrors,
         addPassedRow,

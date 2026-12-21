@@ -7,7 +7,7 @@ import PageTitle from '../../components/PageTitle';
 import ToastMessages from '../../components/ToastMessages';
 import { RichTextEditor } from '../../components/RichTextEditor';
 import { useAppSettings } from './useAppSettings';
-import ImageUploadField from '../../components/ImageUploadField';
+import BannerImagesList from './BannerImagesList';
 import TotalPassedList from './TotalPassedList';
 import { APP_SETTINGS_LINK_FIELDS, APP_SETTINGS_CONTACT_FIELDS, APP_SETTINGS_GPAY_FIELDS, APP_SETTINGS_MESSAGE_FIELDS, APP_SETTINGS_READONLY_STATS } from './Constant';
 
@@ -21,11 +21,9 @@ const AppSettings = () => {
         handleInputChange,
         handleSave,
         readonlyStats,
-        savedBannerUrl,
-        bannerFileList,
-        setBannerFileList,
-        bannerRemoved,
-        removeSavedBanner,
+        banners,
+        setBanners,
+        showError,
         passedRows,
         passedErrors,
         addPassedRow,
@@ -96,16 +94,9 @@ const AppSettings = () => {
         </>
     );
 
+    // Up to 10 banners: add several, preview, remove one at a time; saved with the rest of the settings
     const bannerUpload = (
-        <ImageUploadField
-            label="Banner Image"
-            savedUrl={savedBannerUrl}
-            savedRemoved={bannerRemoved}
-            onRemoveSaved={removeSavedBanner}
-            fileList={bannerFileList}
-            onFileChange={setBannerFileList}
-            disabled={isSaving}
-        />
+        <BannerImagesList items={banners} onChange={setBanners} onError={showError} disabled={isSaving} />
     );
 
     return (

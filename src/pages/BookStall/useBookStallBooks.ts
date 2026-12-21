@@ -54,6 +54,8 @@ export const useBookStallBooks = ({ showSuccess, showError }: Toasts) => {
     const type = values.bookStallType || DEFAULT_BOOK_TYPE;
     const isFree = type === 'Free';
     const isSale = type === 'Sale';
+    // Paid and Sale books show sample pages: a front image and up to 10 inside book images
+    const hasSamples = type === 'Paid' || type === 'Sale';
 
     const loadRecords = useCallback(async () => {
         setLoading(true);
@@ -164,7 +166,7 @@ export const useBookStallBooks = ({ showSuccess, showError }: Toasts) => {
         const next: Record<string, string> = {};
         const amount = (values.amount || '').trim();
         if (!isFree && amount && (!AMOUNT_PATTERN.test(amount) || Number(amount) <= 0)) next.amount = BOOK_VALIDATION_MESSAGES.amount;
-        if (isSale && insideItems.length > MAX_INSIDE_IMAGES) next.inside = BOOK_VALIDATION_MESSAGES.insideMax;
+        if (hasSamples && insideItems.length > MAX_INSIDE_IMAGES) next.inside = BOOK_VALIDATION_MESSAGES.insideMax;
         setErrors(next);
         return Object.keys(next).length === 0;
     };
@@ -193,7 +195,7 @@ export const useBookStallBooks = ({ showSuccess, showError }: Toasts) => {
         if (pdfFile) fd.append('file', pdfFile);
         else if (pdfRemoved && selected?.fileUrl) fd.append('removeFile', 'true');
 
-        if (isSale) {
+        if (hasSamples) {
             if (frontImage.file) fd.append('sampleFrontImage', frontImage.file);
             else if (frontImage.removeImage) fd.append('removeSampleFrontImage', 'true');
             // Saved images no longer in the list are removed; new / replacement files are added
@@ -277,6 +279,7 @@ export const useBookStallBooks = ({ showSuccess, showError }: Toasts) => {
         errors,
         isFree,
         isSale,
+        hasSamples,
         handleChange,
         openCreateModal,
         openEditModal,

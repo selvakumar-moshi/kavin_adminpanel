@@ -12,11 +12,22 @@ export interface SyllabusRecord {
     folderName?: string | null;
     // The plan's picture (S3 URL), when one was uploaded
     imageUrl?: string | null;
+    // The plan's PDF (S3 URL) and the name it was uploaded with
+    fileUrl?: string | null;
+    fileName?: string | null;
     createdAt?: string;
     updatedAt?: string | null;
 }
 
 export const SYLLABUS_SEARCH_FIELDS = ['title', 'description', 'folderName'];
+
+// Optional PDF of the plan (e.g. the syllabus document); the API takes up to 20 MB
+export const SYLLABUS_FILE_FIELD = {
+    label: 'Syllabus PDF',
+    acceptedFormats: 'PDF',
+    allowedExtensions: ['.pdf'],
+    maxSize: 20,
+};
 
 export const SYLLABUS_SEARCH_INPUT_FIELDS = [
     {

@@ -347,7 +347,9 @@ export const useUserDetailManagement = () => {
         try {
             const res = refundTarget.kind === 'enrollment'
                 ? await superSalesAPI.refundEnrollmentExcess(refundTarget.id, payload)
-                : await superSalesAPI.refundSyllabusWiseExcess(refundTarget.id, payload);
+                : refundTarget.kind === 'bookOrder'
+                    ? await superSalesAPI.refundBookStallOrderExcess(refundTarget.id, payload)
+                    : await superSalesAPI.refundSyllabusWiseExcess(refundTarget.id, payload);
             showSuccess(res?.data?.message || 'Refund recorded successfully');
             setRefundTarget(null);
             // Reload so the card shows the refund as the server has it

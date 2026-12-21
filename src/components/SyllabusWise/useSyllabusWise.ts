@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import type { UploadFile } from 'antd';
 import { useToastMessages } from '../../components/ToastMessages/useToastMessages';
 import { useClientSideTableSortSearch, searchAcrossFields } from '../../components/Table/useColumnSortSearch';
 import superSalesAPI from '../../services/LearningAPI';
@@ -52,6 +53,16 @@ export const useSyllabusWise = () => {
     const [formErrors, setFormErrors] = useState<Record<string, string>>({});
     // The plan's picture: a newly picked image, or the saved one (imageUrl) removed
     const planImage = useCourseImage(selectedRecord?.imageUrl);
+    // The plan's PDF: a newly picked file, and whether the saved one (fileUrl) was removed
+    const [pdfList, setPdfList] = useState<UploadFile[]>([]);
+    const [fileRemoved, setFileRemoved] = useState(false);
+    const resetPdf = () => {
+        setPdfList([]);
+        setFileRemoved(false);
+    };
+    const pickedPdf = pdfList[0]?.originFileObj as File | undefined;
+    const hasSavedFile = Boolean(selectedRecord?.fileUrl) && !fileRemoved;
+    const fileChanged = Boolean(pickedPdf) || (Boolean(selectedRecord?.fileUrl) && fileRemoved);
 
     const {
         sortState,
@@ -171,11 +182,13 @@ export const useSyllabusWise = () => {
         setFormValues({});
         setFormErrors({});
         planImage.reset();
+        resetPdf();
     };
 
     const openCreateModal = () => {
         setSelectedRecord(null);
         planImage.reset();
+        resetPdf();
         setFormValues({});
         setFormErrors({});
         setIsModalVisible(true);
@@ -189,6 +202,7 @@ export const useSyllabusWise = () => {
             const plan: SyllabusRecord = res?.data?.data || record;
             setSelectedRecord(plan);
             planImage.reset();
+            resetPdf();
             setFormValues({
                 title: plan.title || '',
                 description: plan.description || '',
@@ -224,7 +238,13 @@ export const useSyllabusWise = () => {
             folderId: formValues.folderId,
         };
 
-        const imageOptions = { image: planImage.file, removeImage: planImage.removeImage };
+        // A new PDF replaces the saved one; removing the saved one without picking another sends removeFile
+        const imageOptions = {
+            image: planImage.file,
+            removeImage: planImage.removeImage,
+            file: pickedPdf,
+            removeFile: Boolean(selectedRecord?.fileUrl) && fileRemoved && !pickedPdf,
+        };
 
         setIsSaving(true);
         try {
@@ -267,9 +287,10 @@ export const useSyllabusWise = () => {
             (formValues.description || '') !== (selectedRecord.description || '') ||
             (formValues.amount || '') !== String(selectedRecord.amount ?? '') ||
             (formValues.folderId || '') !== (selectedRecord.folderId || '') ||
-            planImage.changed
+            planImage.changed ||
+            fileChanged
         )
-        : Object.values(formValues).some((value) => Boolean((value || '').trim())) || planImage.changed;
+        : Object.values(formValues).some((value) => Boolean((value || '').trim())) || planImage.changed || fileChanged;
 
     return {
         isDownloading,
@@ -303,6 +324,10 @@ export const useSyllabusWise = () => {
         formErrors,
         hasFormChanges,
         planImageProps: planImage.props,
+        pdfList,
+        setPdfList,
+        hasSavedFile,
+        removeSavedFile: () => setFileRemoved(true),
         openCreateModal,
         openEditModal,
         closeModal,

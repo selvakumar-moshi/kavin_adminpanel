@@ -334,3 +334,14 @@
     }
   }
 }
+// Status tag and refund tag side by side in the Orders table
+.book-stall__status-cell {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+// The shared refund card inside the Payment section
+.order-details__refund {
+  margin-top: 12px;
+}

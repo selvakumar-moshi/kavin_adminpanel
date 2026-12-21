@@ -259,13 +259,13 @@ export const UserDetailMainTabs = [
     { key: SYLLABUS_DETAILS_TAB_KEY, label: 'Syllabus Details' },
 ];
 
-// Excess payment refund (PUT /Enrollment/{id}/refund, PUT /SyllabusWise/payments/{id}/refund)
+// Excess payment refund (PUT /Enrollment/{id}/refund, PUT /SyllabusWise/payments/{id}/refund, PUT /BookStall/orders/{id}/refund)
 export const REFUND_STATUS_PENDING = 'Pending';
 export const REFUND_STATUS_COMPLETED = 'Completed';
 
-// What a refund card needs, whether it belongs to a course enrollment or a Syllabus Wise payment
+// What a refund card needs, whether it belongs to a course enrollment, a Syllabus Wise payment or a Book Stall order
 export interface RefundTarget {
-    kind: 'enrollment' | 'syllabus';
+    kind: 'enrollment' | 'syllabus' | 'bookOrder';
     id: string;
     name: string;
     amount: number;

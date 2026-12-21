@@ -53,6 +53,15 @@ export interface BookOrderRecord {
     // Still to pay before approval (0 once approved) and anything paid over the price
     pendingAmount: number;
     excessAmount: number;
+    // Refund of the excess: None, Pending or Completed, and what was refunded (same as a course enrollment)
+    refundStatus?: string | null;
+    refundedAmount?: number | null;
+    refundReference?: string | null;
+    refundedAt?: string | null;
+    // Only in the reply to a status / refund update: whether a push was asked for, and how it went
+    sendPush?: boolean;
+    pushStatus?: string;
+    pushMessage?: string;
     paymentMethod?: string | null;
     paymentAmount?: number | null;
     paymentDate?: string | null;
@@ -82,7 +91,8 @@ export interface BookOrderRecord {
 // Every field is optional; the type starts as Free.
 
 export const DEFAULT_BOOK_TYPE: BookStallType = 'Free';
-export const MAX_INSIDE_IMAGES = 4;
+// Inside book (sample) images of a Paid or Sale book - the API takes up to 10
+export const MAX_INSIDE_IMAGES = 10;
 export const IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp'];
 export const IMAGE_MAX_SIZE_MB = 5;
 export const PDF_MAX_SIZE_MB = 50;
@@ -250,6 +260,14 @@ export const renderType = (type: string) => <Tag color={TYPE_COLORS[type] || 'de
 export const formatAmount = (amount: number | string | null | undefined) =>
     amount === null || amount === undefined || amount === '' ? '-' : `₹${Number(amount).toLocaleString()}`;
 
+// Refund of an overpaid order: "Refund due" until the admin records it, then "Refunded". Nothing when nothing was overpaid
+export const renderRefundTag = (order: Pick<BookOrderRecord, 'excessAmount' | 'refundStatus'>) => {
+    if (Number(order.excessAmount ?? 0) <= 0) return null;
+    return order.refundStatus === 'Completed'
+        ? <Tag color="green">Refunded</Tag>
+        : <Tag color="orange">Refund due</Tag>;
+};
+
 // "View" opens the payment screenshot in the same in-page preview as the user page (no new tab)
 export const renderScreenshot = (url?: string | null) => <ScreenshotView url={url} />;
 
@@ -356,6 +374,12 @@ export const getOrderColumns = (): ITableColumn[] => [
         title: 'Order Status',
         dataIndex: 'status',
         key: 'status',
-        render: (status: string) => renderStatus(status),
+        // An overpaid order also shows whether its excess has been refunded
+        render: (status: string, record: BookOrderRecord) => (
+            <span className="book-stall__status-cell">
+                {renderStatus(status)}
+                {renderRefundTag(record)}
+            </span>
+        ),
     },
 ];

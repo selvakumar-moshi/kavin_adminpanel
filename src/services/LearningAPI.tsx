@@ -7,8 +7,16 @@ export interface SyllabusWisePayload {
     folderId: string;
 }
 
-// A plan on create / update goes as FormData: its fields, plus an optional new `image` or `removeImage` to take the saved one away
-const buildSyllabusWiseFormData = (payload: SyllabusWisePayload, options?: { image?: File; removeImage?: boolean }) => {
+// A plan's optional files: a new image / PDF, or removeImage / removeFile to take the saved one away
+export interface SyllabusWiseSaveOptions {
+    image?: File;
+    removeImage?: boolean;
+    file?: File;
+    removeFile?: boolean;
+}
+
+// A plan on create / update goes as FormData: its fields, plus the optional files
+const buildSyllabusWiseFormData = (payload: SyllabusWisePayload, options?: SyllabusWiseSaveOptions) => {
     const formData = new FormData();
     formData.append('title', payload.title);
     formData.append('description', payload.description);
@@ -16,6 +24,8 @@ const buildSyllabusWiseFormData = (payload: SyllabusWisePayload, options?: { ima
     formData.append('folderId', payload.folderId || '');
     if (options?.image) formData.append('image', options.image);
     if (options?.removeImage) formData.append('removeImage', 'true');
+    if (options?.file) formData.append('file', options.file);
+    if (options?.removeFile) formData.append('removeFile', 'true');
     return formData;
 };
 
@@ -73,8 +83,9 @@ export interface AppSettingsPayload {
     };
     // Editable: the passed students the app shows, each with their mark
     totalPassed: AppSettingsPassedStudent[];
-    // The saved banner ('' when there is none). A new image is uploaded on its own (POST /AppSettings/banner).
-    bannerUrl: string;
+    // The saved banners, in order ([] when there are none). Sent: the saved ones to keep - one left out is removed.
+    // New images are uploaded on their own (POST /AppSettings/banner).
+    bannerUrl: string[];
     // Counts the server works out: sent back as they were loaded, never edited here
     totalStudents: number;
     totalQuestions: number;
@@ -179,9 +190,10 @@ class LearningAPI {
     }
 
     // Multipart: a new banner image, as `image`
-    uploadAppSettingsBanner(image: File) {
+    // Multipart: new banner images, each as `images`; they are added after the saved ones
+    uploadAppSettingsBanners(images: File[]) {
         const formData = new FormData();
-        formData.append('image', image);
+        images.forEach((image) => formData.append('images', image));
         return Super_Sales.post('/AppSettings/banner', formData, MULTIPART);
     }
 
@@ -230,6 +242,10 @@ class LearningAPI {
 
     refundSyllabusWiseExcess(paymentId: string, payload: RefundPayload) {
         return Super_Sales.put(`/SyllabusWise/payments/${paymentId}/refund`, payload);
+    }
+
+    refundBookStallOrderExcess(orderId: string, payload: RefundPayload) {
+        return Super_Sales.put(`/BookStall/orders/${orderId}/refund`, payload);
     }
 
     // `courseType` ("All" / "Paid" / "Free") is only sent when given; other callers still get every course
@@ -579,11 +595,11 @@ class LearningAPI {
     }
 
     // Multipart, like the course: the plan's fields plus an optional `image` / `removeImage`
-    createSyllabusWise(payload: SyllabusWisePayload, options?: CourseSaveOptions) {
+    createSyllabusWise(payload: SyllabusWisePayload, options?: SyllabusWiseSaveOptions) {
         return Super_Sales.post('/SyllabusWise', buildSyllabusWiseFormData(payload, options), MULTIPART);
     }
 
-    updateSyllabusWise(id: string, payload: SyllabusWisePayload, options?: CourseSaveOptions) {
+    updateSyllabusWise(id: string, payload: SyllabusWisePayload, options?: SyllabusWiseSaveOptions) {
         return Super_Sales.put(`/SyllabusWise/${id}`, buildSyllabusWiseFormData(payload, options), MULTIPART);
     }
 

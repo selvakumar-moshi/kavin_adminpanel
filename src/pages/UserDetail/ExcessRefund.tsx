@@ -8,7 +8,14 @@ import { REFUND_STATUS_COMPLETED, REFUND_REFERENCE_FIELD, type RefundTarget } fr
 
 const rupees = (value?: number | null) => `₹${Number(value ?? 0).toLocaleString()}`;
 
-// The refund fields an enrollment and a Syllabus Wise payment both carry
+// What the refund is for, shown at the top of the modal
+const REFUND_KIND_LABELS: Record<RefundTarget['kind'], string> = {
+    enrollment: 'Course / Batch',
+    syllabus: 'Syllabus Wise',
+    bookOrder: 'Book Stall Order',
+};
+
+// The refund fields an enrollment, a Syllabus Wise payment and a Book Stall order all carry
 export interface ExcessRefundInfo {
     amount?: number | null;
     paidAmount?: number | null;
@@ -121,7 +128,7 @@ export const ExcessRefundModal = ({ target, reference, sendPush, error, saving, 
         {target && (
             <div className="excess-refund-modal">
                 <div className="excess-refund-modal__for">
-                    <span className="excess-refund-modal__for-label">{target.kind === 'enrollment' ? 'Course / Batch' : 'Syllabus Wise'}</span>
+                    <span className="excess-refund-modal__for-label">{REFUND_KIND_LABELS[target.kind]}</span>
                     <span className="excess-refund-modal__for-name">{target.name}</span>
                 </div>
                 <dl className="excess-refund-modal__summary">
