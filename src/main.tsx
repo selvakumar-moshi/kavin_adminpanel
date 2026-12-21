@@ -43,6 +43,7 @@ import './styles/AppSettings.scss';
 import './styles/ModulePushFields.scss';
 import './styles/Checkbox.scss';
 import './styles/BulkDelete.scss';
+import './styles/BookStall.scss';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
     <Provider store={Store}>

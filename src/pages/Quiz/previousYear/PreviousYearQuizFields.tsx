@@ -17,6 +17,8 @@ export interface PreviousYearQuizFieldsProps {
     showSubFolder: boolean;
     onFolderChange: OnChange;
     onLevelChange: (index: number, value: string | string[]) => void;
+    /** The folder is optional (no required mark, and the choice can be cleared) */
+    optional?: boolean;
 }
 
 // Left-hand fields of a folder based quiz (add and edit): the folder it lives in, then a dropdown for each level
@@ -33,6 +35,7 @@ const PreviousYearQuizFields = ({
     showSubFolder,
     onFolderChange,
     onLevelChange,
+    optional = false,
 }: PreviousYearQuizFieldsProps) => (
     <>
         <DropdownField
@@ -41,7 +44,8 @@ const PreviousYearQuizFields = ({
                     name: 'folderId',
                     label: 'Folder',
                     placeholder: 'Select folder',
-                    required: true,
+                    required: !optional,
+                    allowClear: optional,
                     options: folderOptions,
                     loading: foldersLoading,
                     disabled,
@@ -60,7 +64,8 @@ const PreviousYearQuizFields = ({
                         name: `level${index}`,
                         label: level.label,
                         placeholder: `Select ${level.label.toLowerCase()}`,
-                        required: true,
+                        required: !optional,
+                        allowClear: optional,
                         options: level.options,
                         loading: index === 0 && subFoldersLoading,
                         disabled,

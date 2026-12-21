@@ -1,0 +1,336 @@
+// One font across the Book Stall page, its modals (rendered outside the page) and its filter dropdowns.
+// The project's font variable is --font-family.
+.book-stall,
+.book-stall *,
+.book-stall-modal,
+.book-stall-modal *,
+.book-stall-popup,
+.book-stall-popup * {
+  font-family: var(--font-family);
+}
+
+.book-stall {
+  &__filters {
+    gap: 12px;
+  }
+
+  &__filter {
+    min-width: 150px;
+
+    &--wide {
+      min-width: 240px;
+    }
+  }
+
+  &__form {
+    padding: 0 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  &__error {
+    color: #ff4d4f;
+    font-size: 12px;
+    margin-top: 4px;
+  }
+
+  // "View" link that opens the payment screenshot preview
+  &__view-link {
+    border: none;
+    background: none;
+    padding: 0;
+    color: #1677ff;
+    cursor: pointer;
+    font-family: var(--font-family);
+    font-size: inherit;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  &__muted {
+    color: #8c8c8c;
+    font-size: 12px;
+  }
+
+  &__order {
+    padding: 0 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+}
+
+// Inside book images: a grid of previews (each with Remove / Replace) and the multi-file drop / paste box
+.inside-images {
+  margin-top: 8px;
+  outline: none;
+  border-radius: 6px;
+
+  &:focus-within {
+    box-shadow: 0 0 0 2px rgba(255, 126, 27, 0.25);
+  }
+
+  &__grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 6px 0 10px;
+  }
+
+  &__item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  &__replace {
+    border: none;
+    background: none;
+    color: #ff7e1b;
+    cursor: pointer;
+    font-size: 12px;
+    padding: 0;
+
+    &:disabled {
+      color: #bfbfbf;
+      cursor: not-allowed;
+    }
+  }
+}
+
+// Order Details popup: a summary header, then one card per section
+.order-details {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  &__summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #fff7ef 0%, #fffdfb 100%);
+    border: 1px solid #ffe2c7;
+  }
+
+  &__book {
+    font-size: 17px;
+    font-weight: 600;
+    color: #1f1f1f;
+    word-break: break-word;
+  }
+
+  &__meta {
+    margin-top: 4px;
+    font-size: 13px;
+    color: #8c8c8c;
+  }
+
+  &__status .ant-tag {
+    margin: 0;
+    font-size: 13px;
+    padding: 2px 10px;
+  }
+
+  &__note {
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+
+    &--danger {
+      background: #fff2f0;
+      border: 1px solid #ffccc7;
+      color: #a8071a;
+    }
+  }
+
+  &__section {
+    padding: 14px 16px;
+    border: 1px solid #f0f0f0;
+    border-radius: 10px;
+    background: #fff;
+
+    &--action {
+      background: #fafafa;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+  }
+
+  &__section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+
+    h4 {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #595959;
+    }
+  }
+
+  &__count {
+    font-size: 12px;
+    color: #8c8c8c;
+  }
+
+  &__fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 20px;
+  }
+
+  &__field {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+
+    &--wide {
+      grid-column: 1 / -1;
+    }
+  }
+
+  &__label {
+    font-size: 12px;
+    color: #8c8c8c;
+  }
+
+  &__value {
+    font-size: 14px;
+    font-weight: 500;
+    color: #262626;
+    word-break: break-word;
+  }
+
+  &__amounts {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  &__amount {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #f7f7f8;
+    border: 1px solid #f0f0f0;
+
+    span {
+      font-size: 12px;
+      color: #8c8c8c;
+    }
+
+    b {
+      font-size: 17px;
+      font-weight: 600;
+      color: #262626;
+    }
+
+    &--paid {
+      background: #f6ffed;
+      border-color: #d9f7be;
+
+      b {
+        color: #389e0d;
+      }
+    }
+
+    &--pending {
+      background: #fff7e6;
+      border-color: #ffd591;
+
+      b {
+        color: #d46b08;
+      }
+    }
+
+    &--excess {
+      background: #e6f4ff;
+      border-color: #bae0ff;
+
+      b {
+        color: #0958d9;
+      }
+    }
+  }
+
+  &__hint {
+    margin-top: 8px;
+    font-size: 12px;
+    color: #8c8c8c;
+  }
+
+  &__payments {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  &__payment {
+    display: grid;
+    grid-template-columns: 150px 1.4fr 1fr 0.8fr;
+    gap: 12px;
+    align-items: center;
+    padding: 10px 12px;
+    border: 1px solid #f0f0f0;
+    border-radius: 8px;
+    background: #fcfcfc;
+
+    &--void {
+      opacity: 0.6;
+
+      .order-details__payment-amount {
+        text-decoration: line-through;
+      }
+    }
+  }
+
+  &__payment-amount {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #262626;
+
+    .ant-tag {
+      margin: 0;
+      font-size: 11px;
+      text-decoration: none;
+    }
+  }
+
+  &__empty {
+    font-size: 13px;
+    color: #8c8c8c;
+  }
+}
+
+@media (max-width: 768px) {
+  .order-details {
+    &__amounts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    &__fields,
+    &__payment {
+      grid-template-columns: 1fr;
+    }
+  }
+}

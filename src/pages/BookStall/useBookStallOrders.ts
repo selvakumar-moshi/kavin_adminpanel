@@ -1,0 +1,158 @@
+import { useCallback, useEffect, useState } from 'react';
+import superSalesAPI from '../../services/LearningAPI';
+import { ALL_FILTER, type BookOrderRecord } from './Constant';
+
+const errorText = (error: any, fallback: string) => error?.response?.data?.message || error?.message || fallback;
+
+interface Toasts {
+    showSuccess: (message: string) => void;
+    showError: (message: string) => void;
+}
+
+// Orders tab: every student's Paid / Sale book orders; the admin verifies or rejects the payment and, for a Sale book,
+// moves it through Processing, Shipped (with courier details) and Delivered. The student gets a push for each change.
+export const useBookStallOrders = ({ showSuccess, showError }: Toasts, active: boolean) => {
+    const [records, setRecords] = useState<BookOrderRecord[]>([]);
+    const [total, setTotal] = useState(0);
+    const [loading, setLoading] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [pageSize, setPageSize] = useState(10);
+    const [searchValue, setSearchValue] = useState('');
+    // Every order by default: "All statuses" and "Paid & Sale"
+    const [statusFilter, setStatusFilter] = useState(ALL_FILTER);
+    const [typeFilter, setTypeFilter] = useState(ALL_FILTER);
+
+    const [selected, setSelected] = useState<BookOrderRecord | null>(null);
+    const [status, setStatus] = useState('');
+    const [rejectReason, setRejectReason] = useState('');
+    const [cancelReason, setCancelReason] = useState('');
+    const [courierLink, setCourierLink] = useState('');
+    const [courierNumber, setCourierNumber] = useState('');
+    const [sendPush, setSendPush] = useState(true);
+    const [error, setError] = useState('');
+
+    const loadRecords = useCallback(async () => {
+        setLoading(true);
+        try {
+            const res = await superSalesAPI.searchBookStallOrders({
+                searchTerm: searchValue.trim() || undefined,
+                // "all" means no filter, so it isn't sent
+                status: statusFilter && statusFilter !== ALL_FILTER ? statusFilter : undefined,
+                bookStallType: typeFilter && typeFilter !== ALL_FILTER ? typeFilter : undefined,
+                pageNumber: currentPage,
+                pageSize,
+            });
+            const page = res?.data?.data;
+            setRecords(Array.isArray(page?.items) ? page.items : []);
+            setTotal(page?.totalCount ?? 0);
+        } catch (err: any) {
+            showError(errorText(err, 'Failed to load orders'));
+        } finally {
+            setLoading(false);
+        }
+    }, [searchValue, statusFilter, typeFilter, currentPage, pageSize, showError]);
+
+    useEffect(() => {
+        if (active) loadRecords();
+    }, [active, loadRecords]);
+
+    const handlePaginationChange = (page: number, newPageSize: number) => {
+        if (newPageSize !== pageSize) {
+            setPageSize(newPageSize);
+            setCurrentPage(1);
+            return;
+        }
+        setCurrentPage(page);
+    };
+
+    const openOrder = (order: BookOrderRecord) => {
+        setSelected(order);
+        setStatus('');
+        setRejectReason(order.rejectReason || '');
+        setCancelReason(order.cancelReason || '');
+        setCourierLink(order.courierLink || '');
+        setCourierNumber(order.courierNumber || '');
+        setSendPush(true);
+        setError('');
+    };
+
+    const closeOrder = () => setSelected(null);
+
+    const courierChanged = Boolean(selected) &&
+        (courierLink.trim() !== (selected?.courierLink || '') || courierNumber.trim() !== (selected?.courierNumber || ''));
+    // Something to save: a new status, or courier details entered / corrected on a packed or shipped order
+    const canSave = Boolean(status) || ((selected?.status === 'Packed' || selected?.status === 'Shipped') && courierChanged);
+
+    const handleSave = async () => {
+        if (!selected || !canSave) return;
+        const target = status || selected.status;
+        if (target === 'Shipped' && !courierLink.trim() && !courierNumber.trim()) {
+            setError('Enter the courier link or courier number to mark the order as Shipped');
+            return;
+        }
+        if (courierLink.trim() && !/^https?:\/\/\S+$/i.test(courierLink.trim())) {
+            setError('Enter a valid courier link starting with http:// or https://');
+            return;
+        }
+        setError('');
+        setIsSaving(true);
+        try {
+            const isSale = selected.bookStallType === 'Sale';
+            // Every field goes on every update: a reason only for its own status, courier details only for a Sale book
+            const res = await superSalesAPI.updateBookStallOrderStatus(selected.orderId, {
+                status: target,
+                rejectReason: target === 'Rejected' ? rejectReason.trim() : '',
+                cancelReason: target === 'Cancelled' ? cancelReason.trim() : '',
+                courierLink: isSale ? courierLink.trim() : '',
+                courierNumber: isSale ? courierNumber.trim() : '',
+                sendPush,
+            });
+            const saved = res?.data?.data;
+            const pushNote = saved?.sendPush && saved?.pushStatus && saved.pushStatus !== 'Sent' && saved?.pushMessage
+                ? ` (push: ${saved.pushMessage})` : '';
+            showSuccess((res?.data?.message || 'Order status updated successfully') + pushNote);
+            closeOrder();
+            await loadRecords();
+        } catch (err: any) {
+            setError(errorText(err, 'Failed to update the order'));
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    return {
+        records,
+        total,
+        loading,
+        isSaving,
+        currentPage,
+        pageSize,
+        searchValue,
+        statusFilter,
+        typeFilter,
+        handlePaginationChange,
+        handleSearchChange: (_name: string, value: string) => { setSearchValue(value); setCurrentPage(1); },
+        handleStatusFilterChange: (value: string) => { setStatusFilter(value); setCurrentPage(1); },
+        handleTypeFilterChange: (value: string) => { setTypeFilter(value); setCurrentPage(1); },
+
+        selected,
+        openOrder,
+        closeOrder,
+        status,
+        setStatus,
+        rejectReason,
+        setRejectReason,
+        cancelReason,
+        setCancelReason,
+        courierLink,
+        setCourierLink,
+        courierNumber,
+        setCourierNumber,
+        sendPush,
+        setSendPush,
+        error,
+        canSave,
+        handleSave,
+    };
+};

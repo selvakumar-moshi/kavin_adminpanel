@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import superSalesAPI from '../../../services/LearningAPI';
 
 const toList = <T,>(res: any): T[] => (Array.isArray(res?.data?.data) ? res.data.data : []);
-const toValue = (value: string | string[]) => (Array.isArray(value) ? value[0] || '' : value);
+const toValue = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] || '' : value || '');
 
 interface NamedRecord {
     id: string;
@@ -142,6 +142,16 @@ export const useFolderSelector = ({ enabled = true, initial }: FolderSelectorOpt
         setErrors((prev) => ({ ...prev, [`level${index}`]: '' }));
     };
 
+    // Starts the selector again: empty for a new record, or the saved folder / sub folder of the record being edited
+    // (for forms that open many times, such as an Add / Edit modal, instead of passing `initial`)
+    const reset = (next?: { folderId?: string | null; subFolderId?: string | null }) => {
+        setFolderId(next?.folderId || '');
+        setPath([]);
+        setPendingId(next?.subFolderId || '');
+        setErrors({});
+        setTouched(false);
+    };
+
     // A folder is required, and so is every level that has something to pick. Returns the values to send,
     // or null when something is missing
     const getFolderFields = (): Record<string, string> | null => {
@@ -180,5 +190,6 @@ export const useFolderSelector = ({ enabled = true, initial }: FolderSelectorOpt
         handleLevelChange,
         getFolderFields,
         getDraftFolderFields,
+        reset,
     };
 };

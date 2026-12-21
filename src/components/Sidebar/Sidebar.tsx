@@ -9,6 +9,7 @@ import industry_Icon from "../../assets/industry_Icon.svg";
 import schoolIcon from "../../assets/school_Icon.svg";
 // import moduleIcon from "../../assets/manage_acc_Icon.svg";
 import settingsIcon from "../../assets/settings_Icon.svg";
+import bookIcon from "../../assets/book_Icon.svg";
 import { Tooltip } from "antd";
 
 export interface MenuItem {
@@ -68,6 +69,12 @@ const MENU_ITEMS: MenuItem[] = [
     icon: schoolIcon,
     route: "/schoolbook",
     tooltip: "Data Structure",
+  },
+  {
+    id: "bookstall",
+    label: "Book Stall",
+    icon: bookIcon,
+    route: "/bookstall",
   },
   {
     id: "notification",

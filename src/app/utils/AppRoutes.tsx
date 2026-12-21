@@ -13,6 +13,7 @@ import NotificationPage from '../../pages/Notification/NotificationPage';
 import ModulePage from '../../pages/Module/Module';
 import AppSettings from '../../pages/AppSettings/AppSettings';
 import DataStructure from '../../pages/DataStructure/DataStructure';
+import BookStallPage from '../../pages/BookStall/BookStallPage';
 
 const ProtectedLayout = () => {
   return <LayoutContainter />;
@@ -73,6 +74,10 @@ const router = createBrowserRouter([
       {
         path: "/schoolbook",
         element: <DataStructure />,
+      },
+      {
+        path: "/bookstall",
+        element: <BookStallPage />,
       },
       {
         path: "/notification",

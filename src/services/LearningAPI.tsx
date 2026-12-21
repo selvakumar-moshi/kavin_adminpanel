@@ -591,6 +591,36 @@ class LearningAPI {
         return Super_Sales.delete(`/SyllabusWise/${id}`);
     }
 
+    // ---- Book Stall: books (multipart FormData built by the page) and students' orders
+    searchBookStall(body: { searchTerm?: string; bookStallType?: string; pageNumber?: number; pageSize?: number }) {
+        return Super_Sales.post('/BookStall/search', body);
+    }
+
+    getBookStallById(id: string) {
+        return Super_Sales.get(`/BookStall/${id}`);
+    }
+
+    createBookStall(formData: FormData) {
+        return Super_Sales.post('/BookStall', formData, MULTIPART);
+    }
+
+    updateBookStall(id: string, formData: FormData) {
+        return Super_Sales.put(`/BookStall/${id}`, formData, MULTIPART);
+    }
+
+    deleteBookStall(id: string) {
+        return Super_Sales.delete(`/BookStall/${id}`);
+    }
+
+    searchBookStallOrders(body: { searchTerm?: string; status?: string; bookStallType?: string; pageNumber?: number; pageSize?: number }) {
+        return Super_Sales.post('/BookStall/orders/search', body);
+    }
+
+    // PUT /BookStall/orders/{id}/status: { status, rejectReason?, cancelReason?, courierLink?, courierNumber?, sendPush }
+    updateBookStallOrderStatus(orderId: string, body: { status: string; rejectReason?: string; cancelReason?: string; courierLink?: string; courierNumber?: string; sendPush: boolean }) {
+        return Super_Sales.put(`/BookStall/orders/${orderId}/status`, body);
+    }
+
     getLiveClasses() {
         return Super_Sales.get('/LiveClasses');
     }

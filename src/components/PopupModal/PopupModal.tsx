@@ -21,6 +21,8 @@ export interface PopupModalProps {
   primaryButtonLoading?: boolean;
   primaryButtonTestId?: string;
   secondaryButtonTestId?: string;
+  // Modal width; 627 unless a page needs a wider one
+  width?: number | string;
 }
 
 const PopupModal: React.FC<PopupModalProps> = ({
@@ -42,6 +44,7 @@ const PopupModal: React.FC<PopupModalProps> = ({
   primaryButtonLoading = false,
   primaryButtonTestId,
   secondaryButtonTestId,
+  width = 627,
 }) => {
   const handleSubmit = () => {
     onSubmit();
@@ -63,7 +66,7 @@ const PopupModal: React.FC<PopupModalProps> = ({
       onCancel={handleCancel}
       maskClosable={false}
       footer={null}
-      width={627}
+      width={width}
       className={`popup-modal ${className || ""}`}
       closable={false}
       centered
