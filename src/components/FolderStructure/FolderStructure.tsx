@@ -244,13 +244,16 @@ const FolderStructure = () => {
                         <BulkDeleteBar {...folderBulk.barProps} />
                     </div>
 
-                    <Spin spinning={foldersLoading}>
-                        {folders.length === 0 && !foldersLoading ? (
-                            <div className="folder-structure__empty">No folders yet. Use "Add Folder" to create the first one.</div>
-                        ) : (
-                            folders.map(renderFolder)
-                        )}
-                    </Spin>
+                    {/* Only this list scrolls when there are many folders - the page and the header above stay put */}
+                    <div className="folder-structure__list">
+                        <Spin spinning={foldersLoading}>
+                            {folders.length === 0 && !foldersLoading ? (
+                                <div className="folder-structure__empty">No folders yet. Use "Add Folder" to create the first one.</div>
+                            ) : (
+                                folders.map(renderFolder)
+                            )}
+                        </Spin>
+                    </div>
                 </section>
 
                 {/* Sub folders of the selected folder */}

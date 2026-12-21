@@ -16,9 +16,14 @@
     border-radius: 12px;
     background: #fff;
 
+    // Same height limit as the sub folders panel; the header stays and only the folder list scrolls
     &--folders {
       flex: 0 0 320px;
       width: 320px;
+      max-height: calc(100vh - 166px);
+      min-height: 200px;
+      display: flex;
+      flex-direction: column;
     }
 
     // Only this panel scrolls (not the page) when the tree gets long
@@ -45,6 +50,27 @@
         padding: 14px;
         background: #fff;
       }
+    }
+  }
+
+  // The folders panel's list: the only part of that panel that scrolls
+  &__list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    // Room for the scrollbar so it doesn't sit on the edit / delete icons
+    margin-right: -8px;
+    padding-right: 4px;
+    scrollbar-width: thin;
+    scrollbar-color: #c1c1c1 transparent;
+
+    &::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background: #c1c1c1;
+      border-radius: 4px;
     }
   }
 
