@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import superSalesAPI from '../../services/LearningAPI';
-import { ALL_FILTER, type BookOrderRecord } from './Constant';
+import { ALL_FILTER, statusNeedsDetails, type BookOrderRecord } from './Constant';
 import { REFUND_STATUS_COMPLETED, type RefundTarget } from '../UserDetail/Constants';
 
 const errorText = (error: any, fallback: string) => error?.response?.data?.message || error?.message || fallback;
@@ -26,6 +26,10 @@ export const useBookStallOrders = ({ showSuccess, showError }: Toasts, active: b
     const [typeFilter, setTypeFilter] = useState(ALL_FILTER);
 
     const [selected, setSelected] = useState<BookOrderRecord | null>(null);
+    // The open order is only getting the details of a status picked in the table (not the full Order Details)
+    const [isQuickUpdate, setIsQuickUpdate] = useState(false);
+    // The table row whose status is being saved
+    const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
     const [status, setStatus] = useState('');
     const [rejectReason, setRejectReason] = useState('');
     const [cancelReason, setCancelReason] = useState('');
@@ -70,6 +74,7 @@ export const useBookStallOrders = ({ showSuccess, showError }: Toasts, active: b
 
     const openOrder = (order: BookOrderRecord) => {
         setSelected(order);
+        setIsQuickUpdate(false);
         setStatus('');
         setRejectReason(order.rejectReason || '');
         setCancelReason(order.cancelReason || '');
@@ -86,6 +91,45 @@ export const useBookStallOrders = ({ showSuccess, showError }: Toasts, active: b
     // Something to save: a new status, or courier details entered / corrected on a packed or shipped order
     const canSave = Boolean(status) || ((selected?.status === 'Packed' || selected?.status === 'Shipped') && courierChanged);
 
+    // Saves a status and tells the admin; throws when the API refuses it
+    const saveStatus = async (order: BookOrderRecord, target: string, push: boolean, details: { rejectReason?: string; cancelReason?: string; courierLink: string; courierNumber: string }) => {
+        const isSale = order.bookStallType === 'Sale';
+        // Every field goes on every update: a reason only for its own status, courier details only for a Sale book
+        const res = await superSalesAPI.updateBookStallOrderStatus(order.orderId, {
+            status: target,
+            rejectReason: target === 'Rejected' ? (details.rejectReason ?? '').trim() : '',
+            cancelReason: target === 'Cancelled' ? (details.cancelReason ?? '').trim() : '',
+            courierLink: isSale ? details.courierLink.trim() : '',
+            courierNumber: isSale ? details.courierNumber.trim() : '',
+            sendPush: push,
+        });
+        const saved = res?.data?.data;
+        const pushNote = saved?.sendPush && saved?.pushStatus && saved.pushStatus !== 'Sent' && saved?.pushMessage
+            ? ` (push: ${saved.pushMessage})` : '';
+        showSuccess((res?.data?.message || 'Order status updated successfully') + pushNote);
+    };
+
+    // A status picked in the table: saved straight away, or - when it needs courier details or a reason - after its popup.
+    // The row keeps showing the saved status until then, so closing the popup changes nothing
+    const handleQuickStatus = async (order: BookOrderRecord, target: string) => {
+        if (updatingOrderId || !target || target === order.status) return;
+        if (statusNeedsDetails(target)) {
+            openOrder(order);
+            setStatus(target);
+            setIsQuickUpdate(true);
+            return;
+        }
+        setUpdatingOrderId(order.orderId);
+        try {
+            await saveStatus(order, target, true, { courierLink: order.courierLink || '', courierNumber: order.courierNumber || '' });
+            await loadRecords();
+        } catch (err: any) {
+            showError(errorText(err, 'Failed to update the order'));
+        } finally {
+            setUpdatingOrderId(null);
+        }
+    };
+
     const handleSave = async () => {
         if (!selected || !canSave) return;
         const target = status || selected.status;
@@ -100,20 +144,7 @@ export const useBookStallOrders = ({ showSuccess, showError }: Toasts, active: b
         setError('');
         setIsSaving(true);
         try {
-            const isSale = selected.bookStallType === 'Sale';
-            // Every field goes on every update: a reason only for its own status, courier details only for a Sale book
-            const res = await superSalesAPI.updateBookStallOrderStatus(selected.orderId, {
-                status: target,
-                rejectReason: target === 'Rejected' ? rejectReason.trim() : '',
-                cancelReason: target === 'Cancelled' ? cancelReason.trim() : '',
-                courierLink: isSale ? courierLink.trim() : '',
-                courierNumber: isSale ? courierNumber.trim() : '',
-                sendPush,
-            });
-            const saved = res?.data?.data;
-            const pushNote = saved?.sendPush && saved?.pushStatus && saved.pushStatus !== 'Sent' && saved?.pushMessage
-                ? ` (push: ${saved.pushMessage})` : '';
-            showSuccess((res?.data?.message || 'Order status updated successfully') + pushNote);
+            await saveStatus(selected, target, sendPush, { rejectReason, cancelReason, courierLink, courierNumber });
             closeOrder();
             await loadRecords();
         } catch (err: any) {
@@ -191,6 +222,9 @@ export const useBookStallOrders = ({ showSuccess, showError }: Toasts, active: b
         handleTypeFilterChange: (value: string) => { setTypeFilter(value); setCurrentPage(1); },
 
         selected,
+        isQuickUpdate,
+        updatingOrderId,
+        handleQuickStatus,
         openOrder,
         closeOrder,
         status,

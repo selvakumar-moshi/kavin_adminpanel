@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { Image, Tag } from 'antd';
 import { CloseCircleFilled, PlusOutlined } from '@ant-design/icons';
 import { BANNER_IMAGE_EXTENSIONS, BANNER_IMAGE_MAX_SIZE_MB, MAX_BANNERS, type BannerItem, newBannerItem } from './Constant';
+import { useImagePaste } from '../../utils/useImagePaste';
 
 interface BannerImagesListProps {
     items: BannerItem[];
@@ -11,14 +12,12 @@ interface BannerImagesListProps {
 }
 
 // Home-screen banners: "+ Add" picks one or more images (added at the end), each banner shows as a thumbnail that opens a
-// larger preview on click, and the red cross removes it. Nothing is uploaded or deleted until Save
+// larger preview on click, and the red cross removes it. Copied images can also be pasted (Ctrl + V). Nothing is uploaded or deleted until Save
 const BannerImagesList = ({ items, onChange, onError, disabled }: BannerImagesListProps) => {
     const inputRef = useRef<HTMLInputElement>(null);
     const full = items.length >= MAX_BANNERS;
 
-    const addFiles = (fileList: FileList | null) => {
-        const files = Array.from(fileList ?? []);
-        if (inputRef.current) inputRef.current.value = '';
+    const addFiles = (files: File[]) => {
         if (files.length === 0) return;
 
         const accepted: BannerItem[] = [];
@@ -41,6 +40,9 @@ const BannerImagesList = ({ items, onChange, onError, disabled }: BannerImagesLi
         if (accepted.length) onChange([...items, ...accepted]);
     };
 
+    // Also takes the paste when all the slots are used, so that the "at most" message is shown
+    const pasteRef = useImagePaste<HTMLDivElement>(true, !disabled, addFiles);
+
     const remove = (key: string) => {
         const item = items.find((i) => i.key === key);
         if (item?.file && item.previewUrl) URL.revokeObjectURL(item.previewUrl);
@@ -48,7 +50,7 @@ const BannerImagesList = ({ items, onChange, onError, disabled }: BannerImagesLi
     };
 
     return (
-        <div className="app-settings__banners" data-testid="banner-images-list">
+        <div ref={pasteRef} className="app-settings__banners" data-testid="banner-images-list">
             <div className="app-settings__passed-header">
                 <span className="app-settings__passed-title">
                     Banner Images
@@ -69,13 +71,20 @@ const BannerImagesList = ({ items, onChange, onError, disabled }: BannerImagesLi
                     accept={BANNER_IMAGE_EXTENSIONS.join(',')}
                     multiple
                     hidden
-                    onChange={(e) => addFiles(e.target.files)}
+                    onChange={(e) => {
+                        const files = Array.from(e.target.files ?? []);
+                        e.target.value = ''; // so the same files can be picked again
+                        addFiles(files);
+                    }}
                 />
             </div>
 
-            {items.length === 0 ? (
-                <div className="app-settings__banners-empty">No banners yet. Use "Add" to upload one or more images (JPG, PNG or WEBP, up to {BANNER_IMAGE_MAX_SIZE_MB} MB each).</div>
-            ) : (
+            {!full && (
+                <div className="app-settings__banners-hint">
+                    Add several at once: hold Ctrl or Shift while selecting the files, or copy the images and paste them on this page (Ctrl + V). JPG, PNG or WEBP, up to {BANNER_IMAGE_MAX_SIZE_MB} MB each.
+                </div>
+            )}
+            {items.length > 0 && (
                 <Image.PreviewGroup>
                     <div className="app-settings__banners-grid">
                         {items.map((item, index) => (

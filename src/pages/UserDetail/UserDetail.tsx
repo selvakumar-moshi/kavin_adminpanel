@@ -19,7 +19,7 @@ import PaymentSlider from './PaymentSlider';
 import { ExcessRefundModal, ExcessRefundPanel, ExcessRefundPill } from './ExcessRefund';
 import { usePersistedTab } from '../../utils/tabStorage';
 import type { UserSyllabusMaterial } from './Constants';
-import { EDIT_USER_FIELDS, EDIT_USER_MODE_OPTIONS, EDIT_USER_PAYMENT_REQUIRED_OPTIONS, EDIT_USER_REASON_FIELDS, TRANSFER_MODE, ENROLLMENT_STATUS_OPTIONS, DISTRICT_OPTIONS, UserDetailMainTabs, SYLLABUS_PAYMENT_STATUS_OPTIONS, COURSE_DETAILS_TAB_KEY, SYLLABUS_DETAILS_TAB_KEY } from './Constants';
+import { EDIT_USER_FIELDS, EDIT_USER_MODE_OPTIONS, EDIT_USER_PAYMENT_REQUIRED_OPTIONS, EDIT_USER_REASON_FIELDS, TRANSFER_MODE, ENROLLMENT_STATUS_OPTIONS, DISTRICT_OPTIONS, UserDetailMainTabs, SYLLABUS_PAYMENT_STATUS_OPTIONS, COURSE_DETAILS_TAB_KEY, SYLLABUS_DETAILS_TAB_KEY, isRefundDue } from './Constants';
 import { formatDate } from '../../utils/dateUtils';
 import { renderTruncatedCellWithTooltip } from '../../utils/tableCellRender';
 import dot_Icon from '../../assets/dot_Icon.svg';
@@ -218,6 +218,11 @@ const UserDetail = () => {
     }
 
     const syllabusPayments = userDetail.syllabusWisePayments || [];
+    // A tab with an excess payment still to refund says so, so it is seen without opening the tab and its cards
+    const mainTabs = UserDetailMainTabs.map((tab) => {
+        const refundDue = tab.key === SYLLABUS_DETAILS_TAB_KEY ? syllabusPayments.some(isRefundDue) : enrollments.some(isRefundDue);
+        return refundDue ? { ...tab, label: `${tab.label} (Refund due)` } : tab;
+    });
 
     const confirmPaymentStatusEdit = () => {
         if (!paymentToEdit) return;
@@ -334,7 +339,7 @@ const UserDetail = () => {
                 </div>
 
                 <div className="user-detail-main-tabs">
-                    <TabsComponent items={UserDetailMainTabs} activeKey={activeMainTab} onChange={setActiveMainTab} />
+                    <TabsComponent items={mainTabs} activeKey={activeMainTab} onChange={setActiveMainTab} />
                 </div>
 
                 {activeMainTab === COURSE_DETAILS_TAB_KEY && (

@@ -27,7 +27,7 @@ export interface ExcessRefundInfo {
 }
 
 const hasExcess = (info: ExcessRefundInfo) => Number(info.excessAmount ?? 0) > 0;
-const isRefundCompleted =(info: ExcessRefundInfo) => info.refundStatus === REFUND_STATUS_COMPLETED;
+const isRefundCompleted = (info: ExcessRefundInfo) => info.refundStatus === REFUND_STATUS_COMPLETED;
 
 // Card header pill: "Refund due ₹1,000" until refunded, then "Refunded ₹1,000". Nothing when nothing was overpaid.
 export const ExcessRefundPill = ({ info }: { info: ExcessRefundInfo }) => {

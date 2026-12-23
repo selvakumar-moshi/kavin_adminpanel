@@ -26,7 +26,7 @@ import OrderDetails from './OrderDetails';
 import { ExcessRefundModal } from '../UserDetail/ExcessRefund';
 import {
     BOOK_AMOUNT_FIELDS,
-    BOOK_COVER_IMAGE_LABEL,
+    BOOK_IMAGE_LABEL,
     BOOK_DESCRIPTION_FIELD,
     BOOK_INSIDE_IMAGES_LABEL,
     BOOK_PDF_FIELD,
@@ -45,11 +45,13 @@ import {
     ORDER_STATUS_FIELD,
     ORDER_STATUS_FILTER_OPTIONS,
     ORDER_TYPE_FILTER_OPTIONS,
+    STATUS_POPUP_TEXT,
     SEND_PUSH_TO_STUDENT_LABEL,
     getBookColumns,
     getOrderColumns,
     nextStatuses,
     noNextStatusMessage,
+    renderStatus,
     statusLabel,
     type BookOrderRecord,
     type BookRecord,
@@ -78,8 +80,28 @@ const BookStallPage = () => {
         },
     ];
 
+    // The status as a dropdown of the next steps, or a plain tag once the admin can't change it
+    const renderOrderStatus = (record: BookOrderRecord) => {
+        const next = nextStatuses(record);
+        if (next.length === 0) return renderStatus(record.status);
+        return (
+            <Select
+                className="book-stall__row-status"
+                popupClassName="book-stall-popup"
+                size="small"
+                value={record.status}
+                options={[record.status, ...next].map((s) => ({ value: s, label: renderStatus(s) }))}
+                onChange={(value) => orders.handleQuickStatus(record, value)}
+                loading={orders.updatingOrderId === record.orderId}
+                disabled={Boolean(orders.updatingOrderId)}
+                popupMatchSelectWidth={false}
+                aria-label={`Change status of ${record.bookTitle || 'the order'}`}
+            />
+        );
+    };
+
     const orderColumns = [
-        ...getOrderColumns(),
+        ...getOrderColumns(renderOrderStatus),
         {
             title: 'Actions',
             key: 'actions',
@@ -101,7 +123,39 @@ const BookStallPage = () => {
     const choices = order ? nextStatuses(order) : [];
     // Courier details: a Sale book, being packed / shipped (they can be entered at Packed and corrected after shipping)
     const showCourier = order?.bookStallType === 'Sale' &&
-        (['Packed', 'Shipped'].includes(orders.status) || ['Packed', 'Shipped', 'Delivered'].includes(order.status));
+        (['Packed', 'Shipped'].includes(orders.status) || (!orders.isQuickUpdate && ['Packed', 'Shipped', 'Delivered'].includes(order.status)));
+
+    // The reason or courier details of the chosen status, and the push
+    const statusDetails = order && (
+        <>
+            {orders.status === 'Rejected' && (
+                <InputFields
+                    fields={ORDER_REJECT_REASON_FIELDS}
+                    values={{ rejectReason: orders.rejectReason }}
+                    onChange={(_, value) => orders.setRejectReason(value)}
+                    disabled={orders.isSaving}
+                />
+            )}
+            {orders.status === 'Cancelled' && (
+                <InputFields
+                    fields={ORDER_CANCEL_REASON_FIELDS}
+                    values={{ cancelReason: orders.cancelReason }}
+                    onChange={(_, value) => orders.setCancelReason(value)}
+                    disabled={orders.isSaving}
+                />
+            )}
+            {showCourier && (
+                <InputFields
+                    fields={ORDER_COURIER_FIELDS}
+                    values={{ courierLink: orders.courierLink, courierNumber: orders.courierNumber }}
+                    onChange={(name, value) => (name === 'courierLink' ? orders.setCourierLink(value) : orders.setCourierNumber(value))}
+                    disabled={orders.isSaving || order.status === 'Delivered'}
+                />
+            )}
+            <Checkbox label={SEND_PUSH_TO_STUDENT_LABEL} checked={orders.sendPush} onChange={orders.setSendPush} disabled={orders.isSaving} />
+            {orders.error && <div className="book-stall__error">{orders.error}</div>}
+        </>
+    );
 
     return (
         <div className="notification-container book-stall">
@@ -231,7 +285,7 @@ const BookStallPage = () => {
 
                     {/* A Sale book has no cover image: its sample images are shown instead */}
                     {!books.isSale && (
-                        <ImageUploadField label={BOOK_COVER_IMAGE_LABEL} disabled={books.isSaving} {...books.coverImageProps} />
+                        <ImageUploadField label={BOOK_IMAGE_LABEL} disabled={books.isSaving} {...books.coverImageProps} />
                     )}
 
                     {books.hasSavedPdf && books.pdfList.length === 0 ? (
@@ -296,7 +350,7 @@ const BookStallPage = () => {
             {/* Order: student, payment, delivery, and the status change */}
             <PopupModal
                 className="book-stall-modal"
-                open={Boolean(order)}
+                open={Boolean(order) && !orders.isQuickUpdate}
                 onClose={orders.closeOrder}
                 onSubmit={orders.handleSave}
                 title="Order Details"
@@ -331,33 +385,34 @@ const BookStallPage = () => {
                         ) : (
                             <div className="book-stall__muted">{noNextStatusMessage(order)}</div>
                         )}
-                        {orders.status === 'Rejected' && (
-                            <InputFields
-                                fields={ORDER_REJECT_REASON_FIELDS}
-                                values={{ rejectReason: orders.rejectReason }}
-                                onChange={(_, value) => orders.setRejectReason(value)}
-                                disabled={orders.isSaving}
-                            />
-                        )}
-                        {orders.status === 'Cancelled' && (
-                            <InputFields
-                                fields={ORDER_CANCEL_REASON_FIELDS}
-                                values={{ cancelReason: orders.cancelReason }}
-                                onChange={(_, value) => orders.setCancelReason(value)}
-                                disabled={orders.isSaving}
-                            />
-                        )}
-                        {showCourier && (
-                            <InputFields
-                                fields={ORDER_COURIER_FIELDS}
-                                values={{ courierLink: orders.courierLink, courierNumber: orders.courierNumber }}
-                                onChange={(name, value) => (name === 'courierLink' ? orders.setCourierLink(value) : orders.setCourierNumber(value))}
-                                disabled={orders.isSaving || order.status === 'Delivered'}
-                            />
-                        )}
-                        <Checkbox label={SEND_PUSH_TO_STUDENT_LABEL} checked={orders.sendPush} onChange={orders.setSendPush} disabled={orders.isSaving} />
-                        {orders.error && <div className="book-stall__error">{orders.error}</div>}
+                            {statusDetails}
                         </section>
+                    </div>
+                )}
+            </PopupModal>
+
+            {/* A status picked in the Orders table that needs courier details or a reason; Cancel leaves the order as it was */}
+            <PopupModal
+                className="book-stall-modal"
+                open={Boolean(order) && orders.isQuickUpdate}
+                onClose={orders.closeOrder}
+                onSubmit={orders.handleSave}
+                title={STATUS_POPUP_TEXT[orders.status]?.title}
+                subtitle=""
+                primaryButtonText={STATUS_POPUP_TEXT[orders.status]?.button}
+                secondaryButtonText="Cancel"
+                showFooter={true}
+                primaryButtonLoading={orders.isSaving}
+                primaryButtonDisabled={orders.isSaving}
+                contentHeight="auto"
+                minHeight={150}
+            >
+                {order && (
+                    <div className="book-stall__form">
+                        <div className="book-stall__muted">
+                            {[order.bookTitle, order.studentName, order.applicationNo].filter(Boolean).join(' · ')}
+                        </div>
+                        {statusDetails}
                     </div>
                 )}
             </PopupModal>

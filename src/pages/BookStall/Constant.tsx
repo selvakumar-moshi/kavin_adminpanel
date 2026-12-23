@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Tag } from 'antd';
 import type { ITableColumn } from '../../components/Table/ITable';
 import { formatDate } from '../../utils/dateUtils';
@@ -105,7 +106,7 @@ export const BOOK_TYPE_OPTIONS = [
 
 export const BOOK_TYPE_FIELD = {
     name: 'bookStallType',
-    label: 'Type',
+    label: 'Book Type',
     placeholder: 'Select type',
     options: BOOK_TYPE_OPTIONS,
 };
@@ -134,8 +135,8 @@ export const BOOK_PDF_FIELD = {
 };
 
 // Free and Paid only; a Sale book shows its sample images instead
-export const BOOK_COVER_IMAGE_LABEL = 'Cover Image';
-export const BOOK_SAMPLE_FRONT_IMAGE_LABEL = 'Sample Front Image';
+export const BOOK_IMAGE_LABEL = 'Book Image';
+export const BOOK_SAMPLE_FRONT_IMAGE_LABEL = 'Sample Book Front Image';
 export const BOOK_INSIDE_IMAGES_LABEL = 'Inside Book Images';
 
 export const AMOUNT_PATTERN = /^\d+(\.\d{1,2})?$/;
@@ -196,6 +197,9 @@ export const nextStatuses = (order: BookOrderRecord): string[] => {
     }
 };
 
+// Picked in the Orders table, these ask for more first (courier details or a reason); the others are saved straight away
+export const statusNeedsDetails = (status: string) => ['Packed', 'Shipped', 'Rejected', 'Cancelled'].includes(status);
+
 // Shown instead of the status choices when the admin can't change the status
 export const noNextStatusMessage = (order: BookOrderRecord): string => {
     switch (order.status) {
@@ -226,6 +230,14 @@ export const ORDER_COURIER_FIELDS = [
     { name: 'courierLink', label: 'Courier Tracking Link', placeholder: 'https://...', type: 'text' as const, singleLine: true },
     { name: 'courierNumber', label: 'Courier / Tracking Number', placeholder: 'Enter tracking number', type: 'text' as const, singleLine: true },
 ];
+
+// Title and button of the popup the Orders table opens for a status that needs details
+export const STATUS_POPUP_TEXT: Record<string, { title: string; button: string }> = {
+    Packed: { title: 'Mark as Packed', button: 'Save' },
+    Shipped: { title: 'Mark as Shipped', button: 'Save' },
+    Rejected: { title: 'Reject Payment', button: 'Confirm' },
+    Cancelled: { title: 'Cancel Order', button: 'Confirm' },
+};
 
 export const SEND_PUSH_TO_STUDENT_LABEL = 'Send Push Notification to the student';
 
@@ -314,8 +326,9 @@ export const getBookColumns = (): ITableColumn[] => [
     },
 ];
 
-// The latest payment: the amount, date and transaction ID the student entered, and its screenshot
-export const getOrderColumns = (): ITableColumn[] => [
+// The latest payment: the amount, date and transaction ID the student entered, and its screenshot.
+// renderStatusCell draws the status (the page passes the dropdown that changes it)
+export const getOrderColumns = (renderStatusCell: (record: BookOrderRecord) => ReactNode): ITableColumn[] => [
     {
         title: 'Student Name',
         dataIndex: 'studentName',
@@ -375,9 +388,9 @@ export const getOrderColumns = (): ITableColumn[] => [
         dataIndex: 'status',
         key: 'status',
         // An overpaid order also shows whether its excess has been refunded
-        render: (status: string, record: BookOrderRecord) => (
+        render: (_: string, record: BookOrderRecord) => (
             <span className="book-stall__status-cell">
-                {renderStatus(status)}
+                {renderStatusCell(record)}
                 {renderRefundTag(record)}
             </span>
         ),

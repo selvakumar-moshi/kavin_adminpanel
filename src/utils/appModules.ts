@@ -5,7 +5,7 @@ export const APP_MODULE_OPTIONS: { value: string; label: string }[] = [
     { value: 'TNPSC Courses', label: 'TNPSC Courses' },
     { value: 'Other Competitive Exams', label: 'Other Competitive Exams' },
     { value: 'Free Competitive Exam Tests', label: 'Free Competitive Exam Tests' },
-    { value: 'Government / Private Jobs', label: 'Government / Private Jobs' },
+    { value: 'Government Jobs', label: 'Government Jobs' },
     { value: 'School Book Revision', label: 'School Book Revision' },
     { value: 'Previous Year Questions', label: 'Previous Year Questions' },
     { value: 'Current Affairs', label: 'Current Affairs' },

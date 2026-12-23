@@ -334,9 +334,19 @@
     }
   }
 }
-// Status tag and refund tag side by side in the Orders table
+// The status dropdown of an order row; its options are the status tags
+.book-stall__row-status {
+  min-width: 150px;
+
+  .ant-tag {
+    margin: 0;
+  }
+}
+
+// Status and refund tag side by side in the Orders table
 .book-stall__status-cell {
   display: inline-flex;
+  align-items: center;
   flex-wrap: wrap;
   gap: 4px;
 }

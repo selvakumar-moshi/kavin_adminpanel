@@ -1,10 +1,11 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Upload, message } from "antd";
 import { CloseCircleFilled } from "@ant-design/icons";
 import type { UploadFile } from "antd";
 import type { RcFile } from "antd/es/upload";
 import upload_Icon from "../../assets/upload_Icon.svg";
 import { validateFileExtension, getFormattedAllowedExtensions, getAllowedExtensions } from "../../utils/fileValidationUtils";
+import { useImagePaste } from "../../utils/useImagePaste";
 import FileUploadDisplay from "../FileUploadDisplay/FileUploadDisplay";
 
 export interface FileUploadSectionProps {
@@ -113,31 +114,15 @@ const FileUploadSection: React.FC<FileUploadSectionProps> = ({
     accept: (allowedExtensions ?? getAllowedExtensions()).join(','),
   };
 
-  // Ctrl + V of a copied image: it is taken like a picked file while nothing has been chosen yet.
-  // The latest handler is kept in a ref so the listener is only added once.
-  const pasteHandlerRef = useRef<(event: ClipboardEvent) => void>(() => undefined);
-  pasteHandlerRef.current = (event: ClipboardEvent) => {
-    if (fileList.length > 0) return;
-    const image = Array.from(event.clipboardData?.files ?? []).find((file) => file.type.startsWith("image/"));
-    if (!image) return; // plain text pastes (e.g. into the name box) are left alone
-    event.preventDefault();
-    // Keep the file's own name (a file copied from Explorer has one); only an unnamed clipboard image gets a made-up name
-    const extension = image.type.split("/")[1]?.replace("jpeg", "jpg") || "png";
-    const pasted = new File([image], image.name || `pasted-image-${Date.now()}.${extension}`, { type: image.type });
+  // Ctrl + V of a copied image: it is taken like a picked file while nothing has been chosen yet
+  const pasteRef = useImagePaste<HTMLDivElement>(Boolean(allowPasteImage), fileList.length === 0, ([pasted]) => {
     if (!validateFile(pasted)) return;
     const newFileList: UploadFile[] = [{ uid: `paste-${Date.now()}`, name: pasted.name, status: "done", originFileObj: pasted as RcFile }];
     if (controlledFileList === undefined) {
       setInternalFileList(newFileList);
     }
     onFileChange?.(newFileList);
-  };
-
-  useEffect(() => {
-    if (!allowPasteImage) return;
-    const listener = (event: ClipboardEvent) => pasteHandlerRef.current(event);
-    document.addEventListener("paste", listener);
-    return () => document.removeEventListener("paste", listener);
-  }, [allowPasteImage]);
+  });
 
   const handleDeleteFile = (fileName: string) => {
     const newFileList = fileList.filter(file => file.name !== fileName);
@@ -152,7 +137,7 @@ const FileUploadSection: React.FC<FileUploadSectionProps> = ({
   };
 
   return (
-    <div className={`file-upload-section ${className || ""}`}>
+    <div ref={pasteRef} className={`file-upload-section ${className || ""}`}>
       <div className="file-upload-section__upload-area">
         <label className="upload__label">{label}
           {required && <span className="form-fields-section__required">*</span>}
@@ -187,7 +172,7 @@ const FileUploadSection: React.FC<FileUploadSectionProps> = ({
                   {acceptedFormats}
                 </div>
                 {allowPasteImage && (
-                  <div className="file-upload-section__upload-formats">or paste an image</div>
+                  <div className="file-upload-section__upload-formats">or point here and paste an image (Ctrl + V)</div>
                 )}
               </div>
             </div>

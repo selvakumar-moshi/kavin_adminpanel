@@ -262,6 +262,9 @@ export const UserDetailMainTabs = [
 // Excess payment refund (PUT /Enrollment/{id}/refund, PUT /SyllabusWise/payments/{id}/refund, PUT /BookStall/orders/{id}/refund)
 export const REFUND_STATUS_PENDING = 'Pending';
 export const REFUND_STATUS_COMPLETED = 'Completed';
+// Overpaid and not refunded yet
+export const isRefundDue = (info: { excessAmount?: number | null; refundStatus?: string | null }) =>
+    Number(info.excessAmount ?? 0) > 0 && info.refundStatus !== REFUND_STATUS_COMPLETED;
 
 // What a refund card needs, whether it belongs to a course enrollment, a Syllabus Wise payment or a Book Stall order
 export interface RefundTarget {

@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type ClipboardEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Upload, message } from 'antd';
 import { CloseCircleFilled, SwapOutlined } from '@ant-design/icons';
 import upload_Icon from '../../assets/upload_Icon.svg';
+import { useImagePaste } from '../../utils/useImagePaste';
 
 // One slot: an image already saved on the book (savedUrl), or a file picked / pasted in this form
 export interface InsideImageItem {
@@ -40,7 +41,7 @@ const FilePreview = ({ file }: { file: File }) => {
 };
 
 /**
- * Several images (up to `max`): pick many at once, drop them, or paste them (Ctrl + V) while the box is focused / clicked.
+ * Several images (up to `max`): pick many at once, drop them, or point at the box and paste them (Ctrl + V).
  * Each image shows a preview with Remove and Replace.
  */
 const InsideImagesUpload = ({ label, items, onChange, max, allowedExtensions, maxSizeMb, disabled }: InsideImagesUploadProps) => {
@@ -74,17 +75,7 @@ const InsideImagesUpload = ({ label, items, onChange, max, allowedExtensions, ma
         if (taken.length > 0) onChange([...items, ...taken.map(newImageItem)]);
     };
 
-    // Ctrl + V into this box. The event stops here, so the other image fields on the form don't take the same paste
-    const handlePaste = (event: ClipboardEvent<HTMLDivElement>) => {
-        const images = Array.from(event.clipboardData?.files ?? []).filter((f) => f.type.startsWith('image/'));
-        if (images.length === 0) return;
-        event.preventDefault();
-        event.stopPropagation();
-        add(images.map((image, i) => {
-            const ext = image.type.split('/')[1]?.replace('jpeg', 'jpg') || 'png';
-            return new File([image], image.name || `pasted-image-${Date.now()}-${i}.${ext}`, { type: image.type });
-        }));
-    };
+    const pasteRef = useImagePaste<HTMLDivElement>(true, room > 0 && !disabled, add);
 
     const startReplace = (id: string) => {
         setReplacingId(id);
@@ -101,7 +92,7 @@ const InsideImagesUpload = ({ label, items, onChange, max, allowedExtensions, ma
     };
 
     return (
-        <div className="inside-images" onPaste={handlePaste} tabIndex={0} aria-label={`${label}: click here and paste images`}>
+        <div ref={pasteRef} className="inside-images" tabIndex={0} aria-label={`${label}: point here and paste images`}>
             <label className="upload__label">{label} ({items.length}/{max})</label>
 
             {items.length > 0 && (
@@ -155,7 +146,7 @@ const InsideImagesUpload = ({ label, items, onChange, max, allowedExtensions, ma
                         </div>
                         <div className="file-upload-section__upload-text">
                             <div className="file-upload-section__upload-formats">JPG, PNG, WEBP - select up to {room} more</div>
-                            <div className="file-upload-section__upload-formats">or click here and paste images (Ctrl + V)</div>
+                            <div className="file-upload-section__upload-formats">or point here and paste images (Ctrl + V)</div>
                         </div>
                     </div>
                 </Upload.Dragger>

@@ -1,5 +1,5 @@
 
-import React, { useCallback, useEffect, useRef } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Select, Spin } from "antd";
 import { LoadingOutlined, SearchOutlined } from "@ant-design/icons";
 
@@ -63,6 +63,24 @@ const DropdownField: React.FC<DropdownFieldProps> = ({
     const field = fields.find(f => f.name === fieldName);
     field?.onChange?.(value);
   };
+
+  // The field whose option list is open
+  const [openField, setOpenField] = useState<string | null>(null);
+
+  // The option list is drawn over the page, so scrolling a modal would carry it past the modal's edge along with its
+  // field. It closes once the field moves by more than its own height (a smaller nudge just brings the field into view).
+  useEffect(() => {
+    const container = openField ? fieldContainerRefs.current[openField] : null;
+    const scroller = container?.closest(".popup-modal__content");
+    const select = container?.querySelector(".ant-select");
+    if (!scroller || !select) return;
+    const start = select.getBoundingClientRect();
+    const closeWhenMoved = () => {
+      if (Math.abs(select.getBoundingClientRect().top - start.top) > start.height) setOpenField(null);
+    };
+    scroller.addEventListener("scroll", closeWhenMoved, { passive: true });
+    return () => scroller.removeEventListener("scroll", closeWhenMoved);
+  }, [openField]);
 
   // Default filter option function
   const defaultFilterOption = (input: string, option: any) => {
@@ -139,6 +157,8 @@ const DropdownField: React.FC<DropdownFieldProps> = ({
                 ) : undefined
               }
               mode={field.mode}
+              open={openField === field.name}
+              onOpenChange={(open) => setOpenField((current) => (open ? field.name : current === field.name ? null : current))}
               value={
                 values[field.name] !== undefined && values[field.name] !== ''
                   ? values[field.name]
