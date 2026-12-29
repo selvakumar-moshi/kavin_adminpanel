@@ -13,6 +13,8 @@ export interface SyllabusWiseSaveOptions {
     removeImage?: boolean;
     file?: File;
     removeFile?: boolean;
+    // Create only: pushes the new plan to every student
+    sendPush?: boolean;
 }
 
 // A plan on create / update goes as FormData: its fields, plus the optional files
@@ -26,6 +28,7 @@ const buildSyllabusWiseFormData = (payload: SyllabusWisePayload, options?: Sylla
     if (options?.removeImage) formData.append('removeImage', 'true');
     if (options?.file) formData.append('file', options.file);
     if (options?.removeFile) formData.append('removeFile', 'true');
+    if (options?.sendPush !== undefined) formData.append('sendPush', String(options.sendPush));
     return formData;
 };
 

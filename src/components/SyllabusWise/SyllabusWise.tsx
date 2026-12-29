@@ -7,6 +7,7 @@ import PopupModal from '../../components/PopupModal/PopupModal';
 import InputFields from '../../components/InputFields/InputFields';
 import DropdownField from '../../components/DropdownField/DropdownField';
 import { RichTextEditor } from '../../components/RichTextEditor';
+import Checkbox from '../../components/Checkbox/Checkbox';
 import Loader from '../../components/Loader/Loader';
 import ToastMessages from '../../components/ToastMessages';
 import PageTitle from '../../components/PageTitle';
@@ -66,6 +67,8 @@ const SyllabusWise = ({ pageTitle, tabs }: SyllabusWiseProps) => {
         planImageProps,
         pdfList,
         setPdfList,
+        sendPush,
+        setSendPush,
         hasSavedFile,
         removeSavedFile,
         openCreateModal,
@@ -250,6 +253,15 @@ const SyllabusWise = ({ pageTitle, tabs }: SyllabusWiseProps) => {
                             allowedExtensions={SYLLABUS_FILE_FIELD.allowedExtensions}
                             fileList={pdfList}
                             onFileChange={setPdfList}
+                        />
+                    )}
+                    {!selectedRecord && (
+                        <Checkbox
+                            label="Send Push Notification"
+                            checked={sendPush}
+                            onChange={setSendPush}
+                            disabled={isSaving}
+                            data-testid="send-push"
                         />
                     )}
                 </div>

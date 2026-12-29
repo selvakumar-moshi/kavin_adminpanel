@@ -56,6 +56,8 @@ export const useSyllabusWise = () => {
     // The plan's PDF: a newly picked file, and whether the saved one (fileUrl) was removed
     const [pdfList, setPdfList] = useState<UploadFile[]>([]);
     const [fileRemoved, setFileRemoved] = useState(false);
+    // New plans only: tell every student with a push notification
+    const [sendPush, setSendPush] = useState(true);
     const resetPdf = () => {
         setPdfList([]);
         setFileRemoved(false);
@@ -189,6 +191,7 @@ export const useSyllabusWise = () => {
         setSelectedRecord(null);
         planImage.reset();
         resetPdf();
+        setSendPush(true);
         setFormValues({});
         setFormErrors({});
         setIsModalVisible(true);
@@ -250,8 +253,12 @@ export const useSyllabusWise = () => {
         try {
             const res = selectedRecord
                 ? await superSalesAPI.updateSyllabusWise(selectedRecord.id, payload, imageOptions)
-                : await superSalesAPI.createSyllabusWise(payload, imageOptions);
-            showSuccess(res?.data?.message || (selectedRecord ? 'Plan updated successfully' : 'Plan created successfully'));
+                : await superSalesAPI.createSyllabusWise(payload, { ...imageOptions, sendPush });
+            const saved = res?.data?.data;
+            // The push result comes back with the new plan (e.g. failed to send) - tell the admin
+            const pushNote = saved?.sendPush && saved?.pushStatus && saved.pushStatus !== 'Sent' && saved?.pushMessage
+                ? ` (push: ${saved.pushMessage})` : '';
+            showSuccess((res?.data?.message || (selectedRecord ? 'Plan updated successfully' : 'Plan created successfully')) + pushNote);
             closeModal();
             await loadRecords();
         } catch (error: any) {
@@ -326,6 +333,8 @@ export const useSyllabusWise = () => {
         planImageProps: planImage.props,
         pdfList,
         setPdfList,
+        sendPush,
+        setSendPush,
         hasSavedFile,
         removeSavedFile: () => setFileRemoved(true),
         openCreateModal,
