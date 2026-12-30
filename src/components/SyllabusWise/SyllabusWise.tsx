@@ -22,11 +22,12 @@ import {
     SYLLABUS_INPUT_FIELDS,
     SYLLABUS_DESCRIPTION_FIELD,
     SYLLABUS_AMOUNT_FIELD,
+    getSyllabusAccessField,
     SYLLABUS_FOLDER_FIELD,
     SYLLABUS_FILE_FIELD,
     type SyllabusRecord,
 } from './Constant';
-import { BATCH_DATE_FIELDS, BATCH_EXPIRE_FIELD } from '../../pages/Course/Constant';
+import { BATCH_DATE_FIELDS } from '../../pages/Course/Constant';
 import add_Icon from '../../assets/add_Icon.svg';
 import download_Icon from '../../assets/pngDownload.svg';
 import { BulkDeleteBar, useBulkDelete } from '../BulkDelete';
@@ -247,10 +248,8 @@ const SyllabusWise = ({ pageTitle, tabs }: SyllabusWiseProps) => {
                         onChange={handleInputChange}
                         disabled={isSaving}
                     />
-                    <DateFieldsSection
-                        fields={BATCH_EXPIRE_FIELD}
-                        showTime
-                        format="YYYY-MM-DD HH:mm"
+                    <InputFields
+                        fields={[getSyllabusAccessField(selectedRecord?.expireAt)]}
                         values={formValues}
                         errors={formErrors}
                         onChange={handleInputChange}

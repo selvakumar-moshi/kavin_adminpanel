@@ -98,6 +98,7 @@ export const LIVE_CLASS_LINK_FIELDS = [
         name: 'youTubeLink',
         label: 'YouTube Link',
         placeholder: 'Enter YouTube link',
+        hint: 'Use the link of the video or live stream itself, e.g. https://www.youtube.com/live/VIDEO_ID. A channel link has no thumbnail to show in the app.',
         required: false,
         type: 'text' as const,
     },

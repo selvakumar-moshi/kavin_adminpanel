@@ -16,9 +16,11 @@ export interface SyllabusRecord {
     // The plan's PDF (S3 URL) and the name it was uploaded with
     fileUrl?: string | null;
     fileName?: string | null;
-    // Admission period and expiry; plans saved before these existed have none
+    // Admission period, and how many months each student can use the plan from the day they join; plans saved before these existed have none
     batchFrom?: string | null;
     batchTo?: string | null;
+    accessMonths?: number | null;
+    // Only on an older plan: one fixed end for every student, until accessMonths is set
     expireAt?: string | null;
     isExpired?: boolean;
     createdAt?: string;
@@ -71,6 +73,21 @@ export const SYLLABUS_AMOUNT_FIELD = {
     singleLine: true,
 };
 
+// expireAt: the fixed end an older plan still has
+export const getSyllabusAccessField = (expireAt?: string | null) => ({
+    name: 'accessMonths',
+    label: 'Expire At (Access Duration in Months)',
+    placeholder: 'Enter months, e.g. 3 or 6',
+    hint: expireAt
+        ? `Now ends for every student on ${formatDate(expireAt)}. Enter the months to count from each student's own joining date instead.`
+        : "Counted from each student's own joining date (the day their payment is verified). Leave empty for no expiry.",
+    required: false,
+    type: 'text' as const,
+    singleLine: true,
+});
+
+export const formatMonths = (months?: number | null) => (months ? `${months} ${months === 1 ? 'month' : 'months'}` : '-');
+
 export const SYLLABUS_FOLDER_FIELD = {
     name: 'folderId',
     label: 'Folder',
@@ -97,6 +114,11 @@ export const SYLLABUS_VALIDATION_RULES: Record<string, ValidationRule> = {
     folderId: {
         required: true,
         errorMessages: { required: 'Folder is required' },
+    },
+    // The API takes 1 to 120
+    accessMonths: {
+        pattern: /^([1-9]\d?|1[01]\d|120)$/,
+        errorMessages: { pattern: 'Enter a whole number of months from 1 to 120' },
     },
 };
 
@@ -154,6 +176,13 @@ export const getSyllabusTableColumns = (): ITableColumn[] => [
         searchType: 'date',
         sorter: (a: SyllabusRecord, b: SyllabusRecord) => compareText(a.batchTo, b.batchTo),
         render: (value: string) => (value ? formatDate(value) : '-'),
+    },
+    {
+        title: 'Access Duration',
+        dataIndex: 'accessMonths',
+        key: 'accessMonths',
+        sorter: (a: SyllabusRecord, b: SyllabusRecord) => (a.accessMonths ?? 0) - (b.accessMonths ?? 0),
+        render: (months: number | null) => formatMonths(months),
     },
     {
         title: 'Status',

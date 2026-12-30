@@ -7,7 +7,6 @@ import superSalesAPI from '../../services/LearningAPI';
 import { saveBlobResponse } from '../../utils/downloadFile';
 import { richTextToPlain } from '../../utils/richText';
 import { useCourseImage } from '../../pages/Course/useCourseImage';
-import { dayjsToISOString } from '../../pages/Course/Constant';
 import { getSyllabusTableColumns, SYLLABUS_SEARCH_FIELDS, SYLLABUS_SEARCH_INPUT_FIELDS, SYLLABUS_VALIDATION_RULES, type SyllabusRecord } from './Constant';
 
 interface FolderOption {
@@ -223,7 +222,7 @@ export const useSyllabusWise = () => {
                 folderId: plan.folderId || '',
                 batchFrom: plan.batchFrom || null,
                 batchTo: plan.batchTo || null,
-                expireAt: plan.expireAt || null,
+                accessMonths: plan.accessMonths ? String(plan.accessMonths) : '',
             });
             setFormErrors({});
             setIsModalVisible(true);
@@ -254,7 +253,7 @@ export const useSyllabusWise = () => {
             folderId: formValues.folderId,
             batchFrom: toDay(formValues.batchFrom),
             batchTo: toDay(formValues.batchTo),
-            expireAt: dayjsToISOString(formValues.expireAt),
+            accessMonths: (formValues.accessMonths || '').trim(),
         };
 
         // A new PDF replaces the saved one; removing the saved one without picking another sends removeFile
@@ -263,7 +262,7 @@ export const useSyllabusWise = () => {
             removeImage: planImage.removeImage,
             file: pickedPdf,
             removeFile: Boolean(selectedRecord?.fileUrl) && fileRemoved && !pickedPdf,
-            removeExpireAt: Boolean(selectedRecord?.expireAt) && !formValues.expireAt,
+            removeExpireAt: Boolean(selectedRecord?.accessMonths) && !(formValues.accessMonths || '').trim(),
         };
 
         setIsSaving(true);
@@ -313,7 +312,7 @@ export const useSyllabusWise = () => {
             (formValues.folderId || '') !== (selectedRecord.folderId || '') ||
             toDay(formValues.batchFrom) !== toDay(selectedRecord.batchFrom) ||
             toDay(formValues.batchTo) !== toDay(selectedRecord.batchTo) ||
-            dayjsToISOString(formValues.expireAt) !== dayjsToISOString(selectedRecord.expireAt) ||
+            (formValues.accessMonths || '').trim() !== String(selectedRecord.accessMonths ?? '') ||
             planImage.changed ||
             fileChanged
         )
