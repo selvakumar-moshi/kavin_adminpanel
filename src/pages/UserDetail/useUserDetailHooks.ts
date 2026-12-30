@@ -36,7 +36,7 @@ export const useUserDetailManagement = () => {
     const [allowedBatchSelections, setAllowedBatchSelections] = useState<string[]>([]);
 
     // Syllabus Wise plans (GET /SyllabusWise) and the ones newly picked for the user in the edit modal
-    const [syllabusPlans, setSyllabusPlans] = useState<{ id: string; title: string }[]>([]);
+    const [syllabusPlans, setSyllabusPlans] = useState<{ id: string; title: string; isExpired?: boolean }[]>([]);
     const [syllabusPlansLoading, setSyllabusPlansLoading] = useState(false);
     const [selectedPlanIds, setSelectedPlanIds] = useState<string[]>([]);
 
@@ -129,7 +129,9 @@ export const useUserDetailManagement = () => {
         try {
             const res = await superSalesAPI.getSyllabusWiseList();
             const list = res?.data?.data;
-            setSyllabusPlans(Array.isArray(list) ? list : Array.isArray(list?.items) ? list.items : []);
+            const plans: typeof syllabusPlans = Array.isArray(list) ? list : Array.isArray(list?.items) ? list.items : [];
+            // An expired plan can't be given any more; one the user already has is still shown, by its payment
+            setSyllabusPlans(plans.filter((plan) => plan.isExpired !== true));
         } catch (error: any) {
             showError(error?.response?.data?.message || error?.message || 'Failed to load syllabus wise plans');
         } finally {

@@ -5,6 +5,11 @@ export interface SyllabusWisePayload {
     description: string;
     amount: number;
     folderId: string;
+    // The admission period, as calendar days (YYYY-MM-DD)
+    batchFrom: string;
+    batchTo: string;
+    // The date and time (ISO) the plan expires; empty = not set
+    expireAt: string;
 }
 
 // A plan's optional files: a new image / PDF, or removeImage / removeFile to take the saved one away
@@ -13,6 +18,8 @@ export interface SyllabusWiseSaveOptions {
     removeImage?: boolean;
     file?: File;
     removeFile?: boolean;
+    // Update only: clears the saved expireAt
+    removeExpireAt?: boolean;
     // Create only: pushes the new plan to every student
     sendPush?: boolean;
 }
@@ -24,6 +31,10 @@ const buildSyllabusWiseFormData = (payload: SyllabusWisePayload, options?: Sylla
     formData.append('description', payload.description);
     formData.append('amount', String(payload.amount));
     formData.append('folderId', payload.folderId || '');
+    formData.append('batchFrom', payload.batchFrom);
+    formData.append('batchTo', payload.batchTo);
+    if (payload.expireAt) formData.append('expireAt', payload.expireAt);
+    if (options?.removeExpireAt) formData.append('removeExpireAt', 'true');
     if (options?.image) formData.append('image', options.image);
     if (options?.removeImage) formData.append('removeImage', 'true');
     if (options?.file) formData.append('file', options.file);

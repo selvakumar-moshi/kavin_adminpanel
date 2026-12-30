@@ -1,4 +1,5 @@
 import type { ITableColumn } from '../Table/ITable';
+import StatusBadge from '../Table/StatusBadge';
 import { formatDate } from '../../utils/dateUtils';
 import { renderTruncatedCellWithTooltip } from '../../utils/tableCellRender';
 import type { ValidationRule } from '../../utils/validationUtils';
@@ -15,6 +16,11 @@ export interface SyllabusRecord {
     // The plan's PDF (S3 URL) and the name it was uploaded with
     fileUrl?: string | null;
     fileName?: string | null;
+    // Admission period and expiry; plans saved before these existed have none
+    batchFrom?: string | null;
+    batchTo?: string | null;
+    expireAt?: string | null;
+    isExpired?: boolean;
     createdAt?: string;
     updatedAt?: string | null;
 }
@@ -132,6 +138,29 @@ export const getSyllabusTableColumns = (): ITableColumn[] => [
         searchType: 'text',
         sorter: (a: SyllabusRecord, b: SyllabusRecord) => compareText(a.folderName, b.folderName),
         render: (folderName: string | null) => renderTruncatedCellWithTooltip(folderName),
+    },
+    {
+        title: 'Batch From',
+        dataIndex: 'batchFrom',
+        key: 'batchFrom',
+        searchType: 'date',
+        sorter: (a: SyllabusRecord, b: SyllabusRecord) => compareText(a.batchFrom, b.batchFrom),
+        render: (value: string) => (value ? formatDate(value) : '-'),
+    },
+    {
+        title: 'Batch To',
+        dataIndex: 'batchTo',
+        key: 'batchTo',
+        searchType: 'date',
+        sorter: (a: SyllabusRecord, b: SyllabusRecord) => compareText(a.batchTo, b.batchTo),
+        render: (value: string) => (value ? formatDate(value) : '-'),
+    },
+    {
+        title: 'Status',
+        dataIndex: 'isExpired',
+        key: 'isExpired',
+        sorter: (a: SyllabusRecord, b: SyllabusRecord) => Number(a.isExpired) - Number(b.isExpired),
+        render: (isExpired: boolean) => <StatusBadge status={isExpired ? 'Expired' : 'Active'} />,
     },
     {
         title: 'Created At',

@@ -1,11 +1,13 @@
 import { useState, useEffect, useCallback } from 'react';
 import type { UploadFile } from 'antd';
+import dayjs from 'dayjs';
 import { useToastMessages } from '../../components/ToastMessages/useToastMessages';
 import { useClientSideTableSortSearch, searchAcrossFields } from '../../components/Table/useColumnSortSearch';
 import superSalesAPI from '../../services/LearningAPI';
 import { saveBlobResponse } from '../../utils/downloadFile';
 import { richTextToPlain } from '../../utils/richText';
 import { useCourseImage } from '../../pages/Course/useCourseImage';
+import { dayjsToISOString } from '../../pages/Course/Constant';
 import { getSyllabusTableColumns, SYLLABUS_SEARCH_FIELDS, SYLLABUS_SEARCH_INPUT_FIELDS, SYLLABUS_VALIDATION_RULES, type SyllabusRecord } from './Constant';
 
 interface FolderOption {
@@ -14,6 +16,8 @@ interface FolderOption {
 }
 
 const toList = <T,>(res: any): T[] => (Array.isArray(res?.data?.data) ? res.data.data : []);
+// The picked calendar day. Its ISO time would be the day before for a date picked in the early morning.
+const toDay = (value: any): string => (value ? dayjs(value).format('YYYY-MM-DD') : '');
 const errorText = (error: any, fallback: string) => error?.response?.data?.message || error?.message || fallback;
 
 export const useSyllabusWise = () => {
@@ -49,7 +53,7 @@ export const useSyllabusWise = () => {
     const [isModalVisible, setIsModalVisible] = useState(false);
     const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false);
     const [selectedRecord, setSelectedRecord] = useState<SyllabusRecord | null>(null);
-    const [formValues, setFormValues] = useState<Record<string, string>>({});
+    const [formValues, setFormValues] = useState<Record<string, any>>({});
     const [formErrors, setFormErrors] = useState<Record<string, string>>({});
     // The plan's picture: a newly picked image, or the saved one (imageUrl) removed
     const planImage = useCourseImage(selectedRecord?.imageUrl);
@@ -155,11 +159,12 @@ export const useSyllabusWise = () => {
         return '';
     };
 
-    const handleInputChange = (name: string, value: string | string[]) => {
-        const stringValue = Array.isArray(value) ? value[0] || '' : value;
-        setFormValues((prev) => ({ ...prev, [name]: stringValue }));
+    // Text, or a date (dayjs) from the date pickers
+    const handleInputChange = (name: string, value: any) => {
+        const fieldValue = Array.isArray(value) ? value[0] || '' : value;
+        setFormValues((prev) => ({ ...prev, [name]: fieldValue }));
 
-        const error = validateField(name, stringValue);
+        const error = validateField(name, fieldValue);
         setFormErrors((prev) => {
             const next = { ...prev };
             if (error) next[name] = error;
@@ -174,6 +179,11 @@ export const useSyllabusWise = () => {
             const error = validateField(field, formValues[field]);
             if (error) newErrors[field] = error;
         });
+        if (!formValues.batchFrom) newErrors.batchFrom = 'Batch start date is required';
+        if (!formValues.batchTo) newErrors.batchTo = 'Batch end date is required';
+        else if (formValues.batchFrom && toDay(formValues.batchTo) < toDay(formValues.batchFrom)) {
+            newErrors.batchTo = 'Batch end date must be after the start date';
+        }
         setFormErrors(newErrors);
         return Object.keys(newErrors).length === 0;
     };
@@ -211,6 +221,9 @@ export const useSyllabusWise = () => {
                 description: plan.description || '',
                 amount: plan.amount === null || plan.amount === undefined ? '' : String(plan.amount),
                 folderId: plan.folderId || '',
+                batchFrom: plan.batchFrom || null,
+                batchTo: plan.batchTo || null,
+                expireAt: plan.expireAt || null,
             });
             setFormErrors({});
             setIsModalVisible(true);
@@ -239,6 +252,9 @@ export const useSyllabusWise = () => {
             description: (formValues.description || '').trim(),
             amount: Number(formValues.amount),
             folderId: formValues.folderId,
+            batchFrom: toDay(formValues.batchFrom),
+            batchTo: toDay(formValues.batchTo),
+            expireAt: dayjsToISOString(formValues.expireAt),
         };
 
         // A new PDF replaces the saved one; removing the saved one without picking another sends removeFile
@@ -247,6 +263,7 @@ export const useSyllabusWise = () => {
             removeImage: planImage.removeImage,
             file: pickedPdf,
             removeFile: Boolean(selectedRecord?.fileUrl) && fileRemoved && !pickedPdf,
+            removeExpireAt: Boolean(selectedRecord?.expireAt) && !formValues.expireAt,
         };
 
         setIsSaving(true);
@@ -294,10 +311,13 @@ export const useSyllabusWise = () => {
             (formValues.description || '') !== (selectedRecord.description || '') ||
             (formValues.amount || '') !== String(selectedRecord.amount ?? '') ||
             (formValues.folderId || '') !== (selectedRecord.folderId || '') ||
+            toDay(formValues.batchFrom) !== toDay(selectedRecord.batchFrom) ||
+            toDay(formValues.batchTo) !== toDay(selectedRecord.batchTo) ||
+            dayjsToISOString(formValues.expireAt) !== dayjsToISOString(selectedRecord.expireAt) ||
             planImage.changed ||
             fileChanged
         )
-        : Object.values(formValues).some((value) => Boolean((value || '').trim())) || planImage.changed || fileChanged;
+        : Object.values(formValues).some((value) => Boolean(typeof value === 'string' ? value.trim() : value)) || planImage.changed || fileChanged;
 
     return {
         isDownloading,
