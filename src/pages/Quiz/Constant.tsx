@@ -141,8 +141,7 @@ export const QUIZ_COPY_TITLE_FIELD = [
 ];
 
 export interface QuizRecord {
-    // The app module it opens (by name) and whether saving it sent a push
-    moduleName?: string | null;
+    // Whether saving it sent a push
     sendPush?: boolean | null;
     id: string;
     courseId: string;

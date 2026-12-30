@@ -250,7 +250,7 @@ export const useQuestionDetailManagement = (onSaved?: (asDraft?: boolean) => voi
     const [negativeMark, setNegativeMark] = useState('');
     const [wrongAnswersPerDeduction, setWrongAnswersPerDeduction] = useState('');
     const [quizToViewError, setQuizToViewError] = useState('');
-    // Module (by name) + Send Push (ticked to start with), sent on every create / update
+    // Send Push (ticked to start with), sent on every create / update
     const modulePush = useModulePush();
     const [questionErrors, setQuestionErrors] = useState<QuestionErrors>({});
     const [passageErrors, setPassageErrors] = useState<Record<number, string>>({});
@@ -401,7 +401,6 @@ export const useQuestionDetailManagement = (onSaved?: (asDraft?: boolean) => voi
                 quizAttempt: quizDetail.quizAttempt == null ? '' : String(quizDetail.quizAttempt),
                 negativeMark: quizDetail.negativeMark == null ? '' : String(quizDetail.negativeMark),
                 wrongAnswersPerDeduction: quizDetail.wrongAnswersPerDeduction == null ? '' : String(quizDetail.wrongAnswersPerDeduction),
-                moduleName: quizDetail.moduleName || '',
                 sourceFile: quizDetail.sourceFileName ? SAVED_SOURCE_FILE_UID : '',
                 items: loadedItems,
             }));
@@ -418,10 +417,9 @@ export const useQuestionDetailManagement = (onSaved?: (asDraft?: boolean) => voi
         quizAttempt,
         negativeMark,
         wrongAnswersPerDeduction,
-        moduleName: modulePush.moduleName,
         sourceFile: quizFileList[0]?.uid || '',
         items,
-    }), [title, description, courseId, batchId, quizToViewInput, quizAttempt, negativeMark, wrongAnswersPerDeduction, modulePush.moduleName, quizFileList, items]);
+    }), [title, description, courseId, batchId, quizToViewInput, quizAttempt, negativeMark, wrongAnswersPerDeduction, quizFileList, items]);
     const formSignature = useMemo(() => snapshotSignature(formSnapshot), [formSnapshot]);
 
     // A new quiz: the empty form it opened with is the "saved" state
@@ -1193,7 +1191,6 @@ export const useQuestionDetailManagement = (onSaved?: (asDraft?: boolean) => voi
         if ((formData.has('negativeMark') || formData.has('wrongAnswersPerDeduction')) && markPerQuestion) {
             formData.append('markPerQuestion', markPerQuestion);
         }
-        appendIfChanged(formData, 'moduleName', modulePush.moduleName, saved, saved?.moduleName);
         appendSourceFile(formData);
         // Always the full list, in on-screen order: it replaces the saved one
         appendQuestionsToFormData(formData, true);
@@ -1253,7 +1250,6 @@ export const useQuestionDetailManagement = (onSaved?: (asDraft?: boolean) => voi
         setQuizAttempt(saved.quizAttempt);
         setNegativeMark(saved.negativeMark);
         setWrongAnswersPerDeduction(saved.wrongAnswersPerDeduction);
-        modulePush.reset({ moduleName: saved.moduleName, sendPush: modulePush.sendPush });
         setItems(restoreItems(saved.items));
         // A copy of a quiz that was already saved as a draft goes on being saved to that quiz
         if (!isEditMode && backup.quizId) savedIdRef.current = backup.quizId;

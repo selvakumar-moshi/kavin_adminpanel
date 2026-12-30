@@ -108,7 +108,7 @@ export const useBookStallBooks = ({ showSuccess, showError }: Toasts) => {
         setInsideItems((book?.insideBookImages ?? []).map((img) => ({ id: img.url, savedUrl: img.url })));
         setErrors({});
         resetFolder(book ? { folderId: book.folderId, subFolderId: book.subFolderId } : undefined);
-        modulePush.reset(book ? { moduleName: book.moduleName, sendPush: true } : undefined);
+        modulePush.reset();
     };
 
     const openCreateModal = () => {

@@ -41,7 +41,7 @@ export const useLiveClasses = () => {
     const [selectedRecord, setSelectedRecord] = useState<LiveClassRecord | null>(null);
     const [formValues, setFormValues] = useState<Record<string, string>>({});
     const [formErrors, setFormErrors] = useState<Record<string, string>>({});
-    // Module (by name) + Send Push, sent on every create / update
+    // Send Push, sent on every create / update
     const modulePush = useModulePush();
 
     // Course / batch dropdowns of the form

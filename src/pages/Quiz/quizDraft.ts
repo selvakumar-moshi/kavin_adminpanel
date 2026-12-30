@@ -24,7 +24,6 @@ export interface QuizFormSnapshot {
     quizAttempt: string;
     negativeMark: string;
     wrongAnswersPerDeduction: string;
-    moduleName: string;
     // uid of the document in the upload box ('' when none)
     sourceFile: string;
     items: DraftItem[];

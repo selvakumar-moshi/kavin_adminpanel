@@ -18,6 +18,10 @@ export interface SyllabusRecord {
     fileName?: string | null;
     // How many months each student can use the plan from the day they join; plans saved before this existed have none
     accessMonths?: number | null;
+    // The picked dates (YYYY-MM-DD). isClosed: validTo has passed, so new students no longer see the plan
+    validFrom?: string | null;
+    validTo?: string | null;
+    isClosed?: boolean;
     // Only on an older plan: one fixed end for every student, until accessMonths is set
     expireAt?: string | null;
     isExpired?: boolean;
@@ -71,7 +75,7 @@ export const SYLLABUS_AMOUNT_FIELD = {
     singleLine: true,
 };
 
-// The access duration is picked as two dates; only the months between them are saved. from: the picked From Date
+// The access duration is picked as two dates. The To Date is also the last day a new student can see and buy the plan. from: the picked From Date
 export const getSyllabusAccessDateFields = (from?: any) => [
     { name: 'accessFrom', label: 'From Date', placeholder: 'Select from date', allowPastDates: true },
     { name: 'accessTo', label: 'To Date', placeholder: 'Select to date', allowPastDates: true, minDate: from || undefined },
@@ -84,7 +88,7 @@ export const getSyllabusAccessField = (expireAt?: string | null) => ({
     placeholder: 'Calculated from the dates',
     hint: expireAt
         ? `Now ends for every student on ${formatDate(expireAt)}. Select the dates to count the months from each student's own joining date instead.`
-        : "Counted from each student's own joining date (the day their payment is verified).",
+        : "Counted from each student's own joining date (the day their payment is verified). New students can't see or buy this syllabus after the To Date.",
     disabled: true,
     type: 'text' as const,
     singleLine: true,
@@ -126,6 +130,8 @@ export const formatAmount = (amount: number | string | null | undefined) =>
 
 const compareText = (a?: string | null, b?: string | null) =>
     (a || '').toLowerCase().localeCompare((b || '').toLowerCase());
+
+const hasEnded = (plan: SyllabusRecord) => Boolean(plan.isExpired || plan.isClosed);
 
 export const getSyllabusTableColumns = (): ITableColumn[] => [
     {
@@ -171,8 +177,8 @@ export const getSyllabusTableColumns = (): ITableColumn[] => [
         title: 'Status',
         dataIndex: 'isExpired',
         key: 'isExpired',
-        sorter: (a: SyllabusRecord, b: SyllabusRecord) => Number(a.isExpired) - Number(b.isExpired),
-        render: (isExpired: boolean) => <StatusBadge status={isExpired ? 'Expired' : 'Active'} />,
+        sorter: (a: SyllabusRecord, b: SyllabusRecord) => Number(hasEnded(a)) - Number(hasEnded(b)),
+        render: (_: boolean, record: SyllabusRecord) => <StatusBadge status={hasEnded(record) ? 'Expired' : 'Active'} />,
     },
     {
         title: 'Created At',

@@ -1,5 +1,5 @@
 // The app modules a record can point to: `label` is what the dropdown shows, `value` is what is sent as `moduleName`.
-// One fixed list, shared by the Notification form and the material / live class / quiz forms. Add / remove / rename as needed.
+// One fixed list, used by the Notification form. Add / remove / rename as needed.
 export const APP_MODULE_OPTIONS: { value: string; label: string }[] = [
     { value: 'SRB / DRB Cooperative Courses', label: 'SRB / DRB Cooperative Courses' },
     { value: 'TNPSC Courses', label: 'TNPSC Courses' },

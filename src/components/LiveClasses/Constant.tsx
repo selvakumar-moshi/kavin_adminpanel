@@ -7,8 +7,7 @@ import { richTextToPlain } from '../../utils/richText';
 import type { ValidationRule } from '../../utils/validationUtils';
 
 export interface LiveClassRecord {
-    // The app module it opens (by name) and whether saving it sent a push
-    moduleName?: string | null;
+    // Whether saving it sent a push
     sendPush?: boolean | null;
     id: string;
     title: string;
@@ -98,7 +97,7 @@ export const LIVE_CLASS_LINK_FIELDS = [
         name: 'youTubeLink',
         label: 'YouTube Link',
         placeholder: 'Enter YouTube link',
-        hint: 'Use the link of the video or live stream itself, e.g. https://www.youtube.com/live/VIDEO_ID. A channel link has no thumbnail to show in the app.',
+        hint: 'Use the link of the video or live stream itself, e.g. https://www.youtube.com/live/VIDEO_ID. With a channel link, the app can show a thumbnail only while the class is on and the channel has a public live stream.',
         required: false,
         type: 'text' as const,
     },

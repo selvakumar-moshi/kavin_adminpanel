@@ -7,6 +7,9 @@ export interface SyllabusWisePayload {
     folderId: string;
     // How many months each student can use the plan from the day they join; not sent without a value
     accessMonths?: number | null;
+    // YYYY-MM-DD, '' = none. After validTo new students no longer see or buy the plan
+    validFrom: string;
+    validTo: string;
 }
 
 // A plan's optional files: a new image / PDF, or removeImage / removeFile to take the saved one away
@@ -27,6 +30,8 @@ const buildSyllabusWiseFormData = (payload: SyllabusWisePayload, options?: Sylla
     formData.append('amount', String(payload.amount));
     formData.append('folderId', payload.folderId || '');
     if (payload.accessMonths) formData.append('accessMonths', String(payload.accessMonths));
+    formData.append('validFrom', payload.validFrom);
+    formData.append('validTo', payload.validTo);
     if (options?.image) formData.append('image', options.image);
     if (options?.removeImage) formData.append('removeImage', 'true');
     if (options?.file) formData.append('file', options.file);
@@ -61,8 +66,7 @@ export interface LiveClassPayload {
     liveClassesType?: string;
     courseId?: string;
     batchId?: string;
-    // The app module it opens (by name) and whether saving it sends a push
-    moduleName?: string;
+    // Whether saving it sends a push
     sendPush?: boolean;
 }
 
@@ -125,9 +129,8 @@ const buildCourseFormData = (courseName: string, courseDescription: string, cour
 
 const MULTIPART = { headers: { 'Content-Type': 'multipart/form-data' } };
 
-// The app module a record opens (by name) and whether saving it sends a push; added to the material / live class / quiz saves
+// Whether saving a record sends a push; added to the material / live class / quiz saves
 export interface ModulePushPayload {
-    moduleName: string;
     sendPush: boolean;
 }
 
@@ -379,7 +382,7 @@ class LearningAPI {
         });
     }
 
-    // `extra` adds moduleName / sendPush to the body
+    // `extra` adds sendPush to the body
     createVideoMaterial(title: string, description: string, courseId: string, batchId: string, youtubeLink: string, materialToView: string, extra?: ModulePushPayload) {
         return Super_Sales.post('/VideoMaterial', { title, description, courseId, batchId, youtubeLink, materialToView, ...extra });
     }

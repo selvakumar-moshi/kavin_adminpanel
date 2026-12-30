@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import type { UploadFile } from 'antd';
+import dayjs from 'dayjs';
 import { useToastMessages } from '../../components/ToastMessages/useToastMessages';
 import { useClientSideTableSortSearch, searchAcrossFields } from '../../components/Table/useColumnSortSearch';
 import superSalesAPI from '../../services/LearningAPI';
@@ -14,6 +15,7 @@ interface FolderOption {
     name: string;
 }
 
+const toDay = (date: any): string => (date ? dayjs(date).format('YYYY-MM-DD') : '');
 const toList = <T,>(res: any): T[] => (Array.isArray(res?.data?.data) ? res.data.data : []);
 const errorText = (error: any, fallback: string) => error?.response?.data?.message || error?.message || fallback;
 
@@ -169,7 +171,7 @@ export const useSyllabusWise = () => {
         });
     };
 
-    // The two dates only work out the months. Without them a saved plan keeps the months it has.
+    // The two dates work out the months. Without them a saved plan keeps the months it has.
     const { accessFrom, accessTo } = formValues;
     const accessMonths: number | null = accessFrom || accessTo
         ? (accessFrom && accessTo && !Object.keys(accessDateErrors(accessFrom, accessTo)).length ? monthsBetween(accessFrom, accessTo) : null)
@@ -230,6 +232,8 @@ export const useSyllabusWise = () => {
                 description: plan.description || '',
                 amount: plan.amount === null || plan.amount === undefined ? '' : String(plan.amount),
                 folderId: plan.folderId || '',
+                accessFrom: plan.validFrom ? dayjs(plan.validFrom) : null,
+                accessTo: plan.validTo ? dayjs(plan.validTo) : null,
             });
             setFormErrors({});
             setIsModalVisible(true);
@@ -259,6 +263,8 @@ export const useSyllabusWise = () => {
             amount: Number(formValues.amount),
             folderId: formValues.folderId,
             accessMonths,
+            validFrom: toDay(accessFrom),
+            validTo: toDay(accessTo),
         };
 
         // A new PDF replaces the saved one; removing the saved one without picking another sends removeFile
@@ -314,7 +320,8 @@ export const useSyllabusWise = () => {
             (formValues.description || '') !== (selectedRecord.description || '') ||
             (formValues.amount || '') !== String(selectedRecord.amount ?? '') ||
             (formValues.folderId || '') !== (selectedRecord.folderId || '') ||
-            Boolean(accessFrom || accessTo) ||
+            toDay(accessFrom) !== (selectedRecord.validFrom || '') ||
+            toDay(accessTo) !== (selectedRecord.validTo || '') ||
             planImage.changed ||
             fileChanged
         )

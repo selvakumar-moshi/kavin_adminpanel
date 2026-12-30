@@ -1,40 +1,33 @@
 import { useState } from 'react';
 
-// What a saved record carries for these two fields
+// What a saved record carries for this field
 export interface ModulePushRecord {
-    moduleName?: string | null;
     sendPush?: boolean | null;
 }
 
 /**
- * The Module (picked by name) and Send Push fields of a create / edit form, kept apart from the form's own values so any
- * form can add them. Send Push starts ticked; when editing it follows the saved record (ticked if the record has none).
+ * The Send Push field of a create / edit form, kept apart from the form's own values so any form can add it. Send Push starts ticked; when editing it follows the saved record (ticked if the record has none).
  */
 export const useModulePush = () => {
-    const [moduleName, setModuleName] = useState('');
     const [sendPush, setSendPush] = useState(true);
 
     // Call when the form opens: no record for Add, the record being edited for Edit
     const reset = (record?: ModulePushRecord | null) => {
-        setModuleName(record?.moduleName || '');
         setSendPush(typeof record?.sendPush === 'boolean' ? record.sendPush : true);
     };
 
-    // Edit: whether either field differs from the record. Add: whether a module was picked (Send Push is ticked anyway).
-    const hasChanges = (record?: ModulePushRecord | null) => record
-        ? moduleName !== (record.moduleName || '') || sendPush !== (typeof record.sendPush === 'boolean' ? record.sendPush : true)
-        : Boolean(moduleName);
+    // Edit: whether it differs from the record. Add: never a change by itself.
+    const hasChanges = (record?: ModulePushRecord | null) =>
+        Boolean(record) && sendPush !== (typeof record?.sendPush === 'boolean' ? record.sendPush : true);
 
-    // Both go on every create / update; an unpicked module goes as an empty string
+    // Goes on every create / update
     const appendTo = (formData: FormData) => {
-        formData.append('moduleName', moduleName);
         formData.append('sendPush', String(sendPush));
     };
 
-    const payload = { moduleName, sendPush };
+    const payload = { sendPush };
 
     return {
-        moduleName,
         sendPush,
         reset,
         hasChanges,
@@ -42,9 +35,7 @@ export const useModulePush = () => {
         payload,
         // Spread into <ModulePushFields />
         fieldProps: {
-            moduleName,
             sendPush,
-            onModuleNameChange: setModuleName,
             onSendPushChange: setSendPush,
         },
     };

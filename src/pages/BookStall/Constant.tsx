@@ -27,7 +27,6 @@ export interface BookRecord {
     subFolderId?: string | null;
     folderName?: string | null;
     subFolderPath?: string | null;
-    moduleName?: string | null;
     createdAt?: string;
     updatedAt?: string | null;
 }
