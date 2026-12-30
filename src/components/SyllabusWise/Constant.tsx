@@ -16,9 +16,7 @@ export interface SyllabusRecord {
     // The plan's PDF (S3 URL) and the name it was uploaded with
     fileUrl?: string | null;
     fileName?: string | null;
-    // Admission period, and how many months each student can use the plan from the day they join; plans saved before these existed have none
-    batchFrom?: string | null;
-    batchTo?: string | null;
+    // How many months each student can use the plan from the day they join; plans saved before this existed have none
     accessMonths?: number | null;
     // Only on an older plan: one fixed end for every student, until accessMonths is set
     expireAt?: string | null;
@@ -76,12 +74,12 @@ export const SYLLABUS_AMOUNT_FIELD = {
 // expireAt: the fixed end an older plan still has
 export const getSyllabusAccessField = (expireAt?: string | null) => ({
     name: 'accessMonths',
-    label: 'Expire At (Access Duration in Months)',
+    label: 'Access Duration (Months)',
     placeholder: 'Enter months, e.g. 3 or 6',
     hint: expireAt
         ? `Now ends for every student on ${formatDate(expireAt)}. Enter the months to count from each student's own joining date instead.`
-        : "Counted from each student's own joining date (the day their payment is verified). Leave empty for no expiry.",
-    required: false,
+        : "Counted from each student's own joining date (the day their payment is verified).",
+    required: true,
     type: 'text' as const,
     singleLine: true,
 });
@@ -117,8 +115,12 @@ export const SYLLABUS_VALIDATION_RULES: Record<string, ValidationRule> = {
     },
     // The API takes 1 to 120
     accessMonths: {
+        required: true,
         pattern: /^([1-9]\d?|1[01]\d|120)$/,
-        errorMessages: { pattern: 'Enter a whole number of months from 1 to 120' },
+        errorMessages: {
+            required: 'Access duration is required',
+            pattern: 'Enter a whole number of months from 1 to 120',
+        },
     },
 };
 
@@ -160,22 +162,6 @@ export const getSyllabusTableColumns = (): ITableColumn[] => [
         searchType: 'text',
         sorter: (a: SyllabusRecord, b: SyllabusRecord) => compareText(a.folderName, b.folderName),
         render: (folderName: string | null) => renderTruncatedCellWithTooltip(folderName),
-    },
-    {
-        title: 'Batch From',
-        dataIndex: 'batchFrom',
-        key: 'batchFrom',
-        searchType: 'date',
-        sorter: (a: SyllabusRecord, b: SyllabusRecord) => compareText(a.batchFrom, b.batchFrom),
-        render: (value: string) => (value ? formatDate(value) : '-'),
-    },
-    {
-        title: 'Batch To',
-        dataIndex: 'batchTo',
-        key: 'batchTo',
-        searchType: 'date',
-        sorter: (a: SyllabusRecord, b: SyllabusRecord) => compareText(a.batchTo, b.batchTo),
-        render: (value: string) => (value ? formatDate(value) : '-'),
     },
     {
         title: 'Access Duration',

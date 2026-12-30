@@ -129,6 +129,8 @@ export interface SyllabusWisePayment {
     paymentScreenshot?: string | null;
     paymentStatus: string;
     verifiedAt: string | null;
+    // The joining date: when the payment was verified
+    joinedAt?: string | null;
     // When this student's access ends; none until it is verified, or when it never ends
     expireAt?: string | null;
     isExpired?: boolean;

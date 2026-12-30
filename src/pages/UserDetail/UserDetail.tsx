@@ -534,7 +534,8 @@ const UserDetail = () => {
                                                     {Number(payment.pendingAmount ?? 0) > 0 && renderDetail('Pending Amount', `₹${Number(payment.pendingAmount).toLocaleString()}`)}
                                                     {renderDetail('Verified At', payment.verifiedAt ? formatDate(payment.verifiedAt) : null)}
                                                     {renderDetail('Paid On', payment.createdAt ? formatDate(payment.createdAt) : null)}
-                                                    {payment.expireAt && renderDetail(payment.isExpired ? 'Access Ended On' : 'Access Until', formatDate(payment.expireAt))}
+                                                    {payment.joinedAt && renderDetail('Joining Date', formatDate(payment.joinedAt))}
+                                                    {payment.expireAt && renderDetail(payment.isExpired ? 'Expired On' : 'Expiry Date', formatDate(payment.expireAt))}
                                                 </dl>
                                                 <ExcessRefundPanel
                                                     info={payment}

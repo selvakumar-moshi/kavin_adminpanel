@@ -6,7 +6,6 @@ import ActionIcons from '../../components/Table/ActionIcons';
 import PopupModal from '../../components/PopupModal/PopupModal';
 import InputFields from '../../components/InputFields/InputFields';
 import DropdownField from '../../components/DropdownField/DropdownField';
-import DateFieldsSection from '../../components/DateFieldsSection/DateFieldsSection';
 import { RichTextEditor } from '../../components/RichTextEditor';
 import Checkbox from '../../components/Checkbox/Checkbox';
 import Loader from '../../components/Loader/Loader';
@@ -27,7 +26,6 @@ import {
     SYLLABUS_FILE_FIELD,
     type SyllabusRecord,
 } from './Constant';
-import { BATCH_DATE_FIELDS } from '../../pages/Course/Constant';
 import add_Icon from '../../assets/add_Icon.svg';
 import download_Icon from '../../assets/pngDownload.svg';
 import { BulkDeleteBar, useBulkDelete } from '../BulkDelete';
@@ -239,14 +237,6 @@ const SyllabusWise = ({ pageTitle, tabs }: SyllabusWiseProps) => {
                         values={{ folderId: formValues.folderId || '' }}
                         errors={formErrors.folderId ? { folderId: formErrors.folderId } : {}}
                         onChange={(_, value) => handleInputChange('folderId', value)}
-                    />
-                    <DateFieldsSection
-                        className="date-fields-section--row"
-                        fields={BATCH_DATE_FIELDS}
-                        values={formValues}
-                        errors={formErrors}
-                        onChange={handleInputChange}
-                        disabled={isSaving}
                     />
                     <InputFields
                         fields={[getSyllabusAccessField(selectedRecord?.expireAt)]}
