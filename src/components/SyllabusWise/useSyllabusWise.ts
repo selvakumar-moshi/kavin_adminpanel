@@ -6,6 +6,7 @@ import superSalesAPI from '../../services/LearningAPI';
 import { saveBlobResponse } from '../../utils/downloadFile';
 import { richTextToPlain } from '../../utils/richText';
 import { useCourseImage } from '../../pages/Course/useCourseImage';
+import { accessDateErrors, monthsBetween } from './accessDuration';
 import { getSyllabusTableColumns, SYLLABUS_SEARCH_FIELDS, SYLLABUS_SEARCH_INPUT_FIELDS, SYLLABUS_VALIDATION_RULES, type SyllabusRecord } from './Constant';
 
 interface FolderOption {
@@ -168,8 +169,26 @@ export const useSyllabusWise = () => {
         });
     };
 
+    // The two dates only work out the months. Without them a saved plan keeps the months it has.
+    const { accessFrom, accessTo } = formValues;
+    const accessMonths: number | null = accessFrom || accessTo
+        ? (accessFrom && accessTo && !Object.keys(accessDateErrors(accessFrom, accessTo)).length ? monthsBetween(accessFrom, accessTo) : null)
+        : selectedRecord?.accessMonths ?? null;
+
+    // While only one date is picked nothing is wrong yet; submitting asks for the other one
+    const handleAccessDateChange = (name: string, value: any) => {
+        const dates = { accessFrom, accessTo, [name]: value };
+        setFormValues((prev) => ({ ...prev, [name]: value }));
+        setFormErrors((prev) => {
+            const next = { ...prev };
+            delete next.accessFrom;
+            delete next.accessTo;
+            return dates.accessFrom && dates.accessTo ? { ...next, ...accessDateErrors(dates.accessFrom, dates.accessTo) } : next;
+        });
+    };
+
     const validateForm = (): boolean => {
-        const newErrors: Record<string, string> = {};
+        const newErrors: Record<string, string> = accessDateErrors(accessFrom, accessTo);
         Object.keys(SYLLABUS_VALIDATION_RULES).forEach((field) => {
             const error = validateField(field, formValues[field]);
             if (error) newErrors[field] = error;
@@ -211,7 +230,6 @@ export const useSyllabusWise = () => {
                 description: plan.description || '',
                 amount: plan.amount === null || plan.amount === undefined ? '' : String(plan.amount),
                 folderId: plan.folderId || '',
-                accessMonths: plan.accessMonths ? String(plan.accessMonths) : '',
             });
             setFormErrors({});
             setIsModalVisible(true);
@@ -240,7 +258,7 @@ export const useSyllabusWise = () => {
             description: (formValues.description || '').trim(),
             amount: Number(formValues.amount),
             folderId: formValues.folderId,
-            accessMonths: (formValues.accessMonths || '').trim(),
+            accessMonths,
         };
 
         // A new PDF replaces the saved one; removing the saved one without picking another sends removeFile
@@ -296,7 +314,7 @@ export const useSyllabusWise = () => {
             (formValues.description || '') !== (selectedRecord.description || '') ||
             (formValues.amount || '') !== String(selectedRecord.amount ?? '') ||
             (formValues.folderId || '') !== (selectedRecord.folderId || '') ||
-            (formValues.accessMonths || '').trim() !== String(selectedRecord.accessMonths ?? '') ||
+            Boolean(accessFrom || accessTo) ||
             planImage.changed ||
             fileChanged
         )
@@ -332,6 +350,7 @@ export const useSyllabusWise = () => {
         selectedRecord,
         formValues,
         formErrors,
+        accessMonths,
         hasFormChanges,
         planImageProps: planImage.props,
         pdfList,
@@ -346,6 +365,7 @@ export const useSyllabusWise = () => {
         openDeleteModal,
         closeDeleteModal,
         handleInputChange,
+        handleAccessDateChange,
         handleSubmit,
         handleDeleteConfirm,
         reloadAfterBulkDelete,

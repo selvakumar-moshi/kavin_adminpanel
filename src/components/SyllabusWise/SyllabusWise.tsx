@@ -6,6 +6,7 @@ import ActionIcons from '../../components/Table/ActionIcons';
 import PopupModal from '../../components/PopupModal/PopupModal';
 import InputFields from '../../components/InputFields/InputFields';
 import DropdownField from '../../components/DropdownField/DropdownField';
+import DateFieldsSection from '../../components/DateFieldsSection/DateFieldsSection';
 import { RichTextEditor } from '../../components/RichTextEditor';
 import Checkbox from '../../components/Checkbox/Checkbox';
 import Loader from '../../components/Loader/Loader';
@@ -21,7 +22,9 @@ import {
     SYLLABUS_INPUT_FIELDS,
     SYLLABUS_DESCRIPTION_FIELD,
     SYLLABUS_AMOUNT_FIELD,
+    getSyllabusAccessDateFields,
     getSyllabusAccessField,
+    formatMonths,
     SYLLABUS_FOLDER_FIELD,
     SYLLABUS_FILE_FIELD,
     type SyllabusRecord,
@@ -64,6 +67,7 @@ const SyllabusWise = ({ pageTitle, tabs }: SyllabusWiseProps) => {
         selectedRecord,
         formValues,
         formErrors,
+        accessMonths,
         hasFormChanges,
         planImageProps,
         pdfList,
@@ -78,6 +82,7 @@ const SyllabusWise = ({ pageTitle, tabs }: SyllabusWiseProps) => {
         openDeleteModal,
         closeDeleteModal,
         handleInputChange,
+        handleAccessDateChange,
         handleSubmit,
         handleDeleteConfirm,
         reloadAfterBulkDelete,
@@ -238,11 +243,19 @@ const SyllabusWise = ({ pageTitle, tabs }: SyllabusWiseProps) => {
                         errors={formErrors.folderId ? { folderId: formErrors.folderId } : {}}
                         onChange={(_, value) => handleInputChange('folderId', value)}
                     />
-                    <InputFields
-                        fields={[getSyllabusAccessField(selectedRecord?.expireAt)]}
+                    <DateFieldsSection
+                        className="date-fields-section--row"
+                        format="DD-MMM-YYYY"
+                        fields={getSyllabusAccessDateFields(formValues.accessFrom)}
                         values={formValues}
                         errors={formErrors}
-                        onChange={handleInputChange}
+                        onChange={handleAccessDateChange}
+                        disabled={isSaving}
+                    />
+                    <InputFields
+                        fields={[getSyllabusAccessField(selectedRecord?.expireAt)]}
+                        values={{ accessMonths: accessMonths ? formatMonths(accessMonths) : '' }}
+                        errors={{ accessMonths: formErrors.accessFrom || formErrors.accessTo || '' }}
                         disabled={isSaving}
                     />
                     <ImageUploadField label="Syllabus Image" disabled={isSaving} {...planImageProps} />

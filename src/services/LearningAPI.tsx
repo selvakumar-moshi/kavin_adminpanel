@@ -5,8 +5,8 @@ export interface SyllabusWisePayload {
     description: string;
     amount: number;
     folderId: string;
-    // How many months each student can use the plan from the day they join
-    accessMonths: string;
+    // How many months each student can use the plan from the day they join; not sent without a value
+    accessMonths?: number | null;
 }
 
 // A plan's optional files: a new image / PDF, or removeImage / removeFile to take the saved one away
@@ -26,7 +26,7 @@ const buildSyllabusWiseFormData = (payload: SyllabusWisePayload, options?: Sylla
     formData.append('description', payload.description);
     formData.append('amount', String(payload.amount));
     formData.append('folderId', payload.folderId || '');
-    formData.append('accessMonths', payload.accessMonths);
+    if (payload.accessMonths) formData.append('accessMonths', String(payload.accessMonths));
     if (options?.image) formData.append('image', options.image);
     if (options?.removeImage) formData.append('removeImage', 'true');
     if (options?.file) formData.append('file', options.file);

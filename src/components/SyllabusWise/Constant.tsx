@@ -71,15 +71,21 @@ export const SYLLABUS_AMOUNT_FIELD = {
     singleLine: true,
 };
 
-// expireAt: the fixed end an older plan still has
+// The access duration is picked as two dates; only the months between them are saved. from: the picked From Date
+export const getSyllabusAccessDateFields = (from?: any) => [
+    { name: 'accessFrom', label: 'From Date', placeholder: 'Select from date', allowPastDates: true },
+    { name: 'accessTo', label: 'To Date', placeholder: 'Select to date', allowPastDates: true, minDate: from || undefined },
+];
+
+// Read only: calculated from the two dates. expireAt: the fixed end an older plan still has
 export const getSyllabusAccessField = (expireAt?: string | null) => ({
     name: 'accessMonths',
     label: 'Access Duration (Months)',
-    placeholder: 'Enter months, e.g. 3 or 6',
+    placeholder: 'Calculated from the dates',
     hint: expireAt
-        ? `Now ends for every student on ${formatDate(expireAt)}. Enter the months to count from each student's own joining date instead.`
+        ? `Now ends for every student on ${formatDate(expireAt)}. Select the dates to count the months from each student's own joining date instead.`
         : "Counted from each student's own joining date (the day their payment is verified).",
-    required: true,
+    disabled: true,
     type: 'text' as const,
     singleLine: true,
 });
@@ -112,15 +118,6 @@ export const SYLLABUS_VALIDATION_RULES: Record<string, ValidationRule> = {
     folderId: {
         required: true,
         errorMessages: { required: 'Folder is required' },
-    },
-    // The API takes 1 to 120
-    accessMonths: {
-        required: true,
-        pattern: /^([1-9]\d?|1[01]\d|120)$/,
-        errorMessages: {
-            required: 'Access duration is required',
-            pattern: 'Enter a whole number of months from 1 to 120',
-        },
     },
 };
 

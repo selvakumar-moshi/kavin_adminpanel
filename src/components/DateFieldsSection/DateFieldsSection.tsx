@@ -17,6 +17,8 @@ export interface DateField {
   allowPastDates?: boolean;
   /** Disables picking a date after today (e.g. Created At/Updated At filters, which can't be in the future). Takes priority over the other date flags. */
   disableFutureDates?: boolean;
+  /** Disables picking a date before this one (e.g. a To Date before its From Date). */
+  minDate?: any;
 }
 
 export interface DateFieldsSectionProps {
@@ -97,6 +99,7 @@ const DateFieldsSection: React.FC<DateFieldsSectionProps> = ({
                   disabled={disabled || field.disabled}
                   disabledDate={(current) => {
                     if (!current) return false;
+                    if (field.minDate && current.isBefore(field.minDate, 'day')) return true;
 
                     // If disableFutureDates is true, disable all dates after today
                     if (field.disableFutureDates === true) {
